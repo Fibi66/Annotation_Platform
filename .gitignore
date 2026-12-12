@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.db
+*.db-journal
+*.sqlite
+.env
+.env.*
+.DS_Store
+
+# planning notes stay local
+.agents/
