@@ -1,0 +1,9 @@
+# Everyone who can sign in. Shared by all projects; each project lists its own
+# members and their roles in its project.yaml.
+users:
+  - { id: ada, name: Ada Park }
+  - { id: sam, name: Sam Rivera }
+  - { id: wen, name: Wen Li }
+  - { id: lin, name: Lin Chen }
+  - { id: kai, name: Kai Novak }
+  - { id: mia, name: Mia Torres }

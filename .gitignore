@@ -10,3 +10,6 @@ coverage/
 
 # planning notes stay local
 .agents/
+
+# local database (WAL mode adds -wal and -shm files)
+storage/

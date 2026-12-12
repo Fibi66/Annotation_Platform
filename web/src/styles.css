@@ -1,0 +1,13 @@
+body {
+  background: var(--mantine-color-gray-0);
+}
+
+.hover-card {
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+  height: 100%;
+}
+
+.hover-card:hover {
+  border-color: var(--mantine-color-indigo-4);
+  box-shadow: var(--mantine-shadow-sm);
+}
