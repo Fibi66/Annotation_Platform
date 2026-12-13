@@ -1,0 +1,36 @@
+name: Street objects
+description: Draw a box around every person, car, bicycle and dog in street photos.
+instructions: |
+  Box every person, car, bicycle and dog you can clearly see, one box per object.
+  Pick a label first (or press 1-4), then drag on the photo. Click a box to select it: drag its tag to move it,
+  drag its corners to resize it, or nudge it with the arrow keys. Delete removes it.
+  Make each box tight: its edges touch the outermost visible part of the object.
+  If an object is partly hidden or cut off by the edge of the photo, box only the visible part.
+  Skip objects too small or too blurry to recognise.
+data:
+  file: data/items.yaml
+members:
+  admin: [ada]
+  worker: [wen, lin]
+  reviewer: [sam, kai]
+objects:
+  - name: photo
+    type: image
+    title: Photo
+    value: $image
+controls:
+  - name: objects
+    type: bbox
+    title: Objects
+    target: photo
+    labels: [person, car, bicycle, dog]
+    required: true
+  - name: note
+    type: text
+    title: Anything unclear? (optional)
+    placeholder: e.g. a person reflected in a window that I did not box
+review:
+  checklist:
+    - Every clearly visible person, car, bicycle and dog has a box
+    - Each box has the right label
+    - Boxes are tight around the visible part of the object

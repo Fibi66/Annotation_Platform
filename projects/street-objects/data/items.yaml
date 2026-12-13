@@ -1,0 +1,9 @@
+# Eight CC0 street photos from StockSnap, found through Openverse. See CREDITS.md.
+- { id: street-01, image: media/street-01.jpg, source: "https://stocksnap.io/photo/cyclists-bikers-C4E598828A" }
+- { id: street-02, image: media/street-02.jpg, source: "https://stocksnap.io/photo/walking-dog-GJJ6TGNARW" }
+- { id: street-03, image: media/street-03.jpg, source: "https://stocksnap.io/photo/car-street-HXMLHIIKI4" }
+- { id: street-04, image: media/street-04.jpg, source: "https://stocksnap.io/photo/dog-animal-L5HKDDZXNZ" }
+- { id: street-05, image: media/street-05.jpg, source: "https://stocksnap.io/photo/street-people-KBISBBTZBY" }
+- { id: street-06, image: media/street-06.jpg, source: "https://stocksnap.io/photo/walking-dog-QYHXJEWBJY" }
+- { id: street-07, image: media/street-07.jpg, source: "https://stocksnap.io/photo/cycling-city-E5BW2K6ZYK" }
+- { id: street-08, image: media/street-08.jpg, source: "https://stocksnap.io/photo/crosswalk-intersection-FRIV8HI9GP" }
