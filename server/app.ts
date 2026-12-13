@@ -4,6 +4,7 @@ import { errorHandler, notFound } from './http';
 import { adminRoutes } from './routes/admin';
 import { portalRoutes } from './routes/portal';
 import { projectRoutes } from './routes/projects';
+import { reviewRoutes } from './routes/review';
 import { sessionRoutes } from './routes/session';
 import { workRoutes } from './routes/work';
 
@@ -18,6 +19,7 @@ export function createApp(ctx: AppContext): express.Express {
   app.use(projectRoutes(ctx));
   app.use(adminRoutes(ctx));
   app.use(workRoutes(ctx));
+  app.use(reviewRoutes(ctx));
 
   app.use('/api', () => {
     throw notFound('There is no such API endpoint');

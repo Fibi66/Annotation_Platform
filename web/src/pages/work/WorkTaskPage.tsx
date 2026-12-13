@@ -1,10 +1,11 @@
-import { Alert, Anchor, Button, Center, Group, Loader, Stack, Text } from '@mantine/core';
+import { Alert, Anchor, Button, Group, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { buildAnnotationSchema, checkAnnotation, type Annotation } from '../../../../shared/annotation/schema';
 import type { Issue, SubmitResponse, TaskDetail } from '../../../../shared/api';
-import { api, ApiError, useApi } from '../../api';
+import { api, ApiError } from '../../api';
+import { TaskLoader } from '../../components/TaskLoader';
 import { Instructions, ReviewNote, TaskHeading } from '../../components/TaskBits';
 import { useLeaveGuard } from '../../leave-guard';
 import { RoleGate, useProject } from '../../project';
@@ -14,41 +15,13 @@ import { Workspace } from '../../workspace/Workspace';
 /** One of my tasks: annotate and submit, or fix and resubmit when it came back. */
 export function WorkTaskPage() {
   const { project } = useProject();
-  const { tid } = useParams();
-  const { data, error, loading, reload } = useApi<TaskDetail>(`/api/projects/${project.id}/tasks/${tid}`);
-  const [reloads, setReloads] = useState(0);
-
-  let body;
-  if (error) {
-    body = (
-      <Alert color="red" title="Cannot open this task">
-        <Stack gap="xs" align="flex-start">
-          <Text size="sm">{error.message}</Text>
-          <Button component={Link} to={`/p/${project.id}/work`} variant="light" size="xs">
-            Back to my tasks
-          </Button>
-        </Stack>
-      </Alert>
-    );
-  } else if (!data || (loading && String(data.task.id) !== tid)) {
-    body = (
-      <Center py="xl">
-        <Loader />
-      </Center>
-    );
-  } else {
-    body = (
-      <TaskEditor
-        key={`${data.task.id}:${data.task.round}:${data.task.status}:${reloads}`}
-        detail={data}
-        onReload={() => {
-          setReloads((n) => n + 1);
-          reload();
-        }}
-      />
-    );
-  }
-  return <RoleGate role="worker">{body}</RoleGate>;
+  return (
+    <RoleGate role="worker">
+      <TaskLoader backTo={`/p/${project.id}/work`} backLabel="Back to my tasks">
+        {(detail, reload, key) => <TaskEditor key={key} detail={detail} onReload={reload} />}
+      </TaskLoader>
+    </RoleGate>
+  );
 }
 
 function TaskEditor({ detail, onReload }: { detail: TaskDetail; onReload: () => void }) {

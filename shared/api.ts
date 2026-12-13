@@ -229,6 +229,8 @@ export interface TaskDetail {
   /** Media for image and audio objects, keyed by object name. */
   media: Record<string, MediaRef>;
   rounds: RoundRecord[];
+  /** Everything that happened to the task. Admins only. */
+  events?: TaskEvent[];
 }
 
 export interface SubmitRequest {
@@ -241,4 +243,48 @@ export interface SubmitResponse {
   round: number;
   /** My next task to do (returned ones first), if any. */
   next: number | null;
+}
+
+export interface ReviewRequest {
+  /** The round on the page. A review of an older round is refused. */
+  round: number;
+  decision: Decision;
+  /** Indexes of the checklist items the reviewer ticked. Pass needs all of them. */
+  checked: number[];
+  /** Required to return a task: what the worker should fix. */
+  comment?: string;
+}
+
+export interface ReviewResponse {
+  decision: Decision;
+  /** The oldest task still waiting for review, if any. */
+  next: number | null;
+}
+
+export interface ReviewedRow {
+  taskId: number;
+  itemId: string;
+  round: number;
+  decision: Decision;
+  reviewedAt: number;
+  /** Where the task is now. */
+  status: TaskStatus;
+  workerName: string | null;
+}
+
+export interface ReviewListResponse {
+  /** Oldest first. */
+  waiting: TaskSummary[];
+  /** My latest reviews in this project, newest first. */
+  reviewed: ReviewedRow[];
+}
+
+export interface TaskEvent {
+  type: string;
+  actorId: string;
+  actorName: string;
+  from: TaskStatus | null;
+  to: TaskStatus | null;
+  at: number;
+  detail: unknown;
 }

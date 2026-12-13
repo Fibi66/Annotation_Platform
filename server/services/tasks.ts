@@ -1,6 +1,6 @@
 // Reading one task with its item, media and every round, for any of the three roles.
 import type { Annotation } from '../../shared/annotation/schema';
-import type { Decision, MediaRef, Role, RoundRecord, TaskDetail, TaskSummary } from '../../shared/api';
+import type { Decision, MediaRef, Role, RoundRecord, TaskDetail, TaskEvent, TaskStatus, TaskSummary } from '../../shared/api';
 import type { AppContext } from '../context';
 import { forbidden, notFound } from '../http';
 import { existsSync } from 'node:fs';
@@ -98,5 +98,28 @@ export function getTaskDetail(ctx: AppContext, project: LoadedProject, taskId: n
     item: { id: row.item_id, data },
     media: mediaFor(project, data),
     rounds: roundsOf(ctx, row.id),
+    ...(role === 'admin' ? { events: eventsOf(ctx, row.id) } : {}),
   };
+}
+
+export function eventsOf(ctx: AppContext, taskId: number): TaskEvent[] {
+  const rows = ctx.db
+    .prepare('SELECT type, actor_id, from_status, to_status, detail, created_at FROM events WHERE task_id = ? ORDER BY id')
+    .all(taskId) as {
+    type: string;
+    actor_id: string;
+    from_status: TaskStatus | null;
+    to_status: TaskStatus | null;
+    detail: string | null;
+    created_at: number;
+  }[];
+  return rows.map((row) => ({
+    type: row.type,
+    actorId: row.actor_id,
+    actorName: userName(ctx, row.actor_id) ?? row.actor_id,
+    from: row.from_status,
+    to: row.to_status,
+    at: row.created_at,
+    detail: row.detail === null ? null : (JSON.parse(row.detail) as unknown),
+  }));
 }
