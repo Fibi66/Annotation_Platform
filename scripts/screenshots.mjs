@@ -3,81 +3,43 @@
 // workers and reviewers of the repo projects), and save the README
 // screenshots to docs/screenshots/. Needs Google Chrome.
 //
-// Drawing boxes and segments by hand is not covered here: the states come
-// from the API, so the pages show real saved answers.
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import os from 'node:os';
+// Drawing boxes and segments by hand is not covered here (npm run e2e does
+// that): the states come from the API, so the pages show real saved answers.
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { root, withApp } from './temp-app.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'docs', 'screenshots');
 
-const freePort = () =>
-  new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.once('error', reject);
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address();
-      probe.close(() => resolve(port));
+await withApp('npm run screenshots', async ({ base, chrome }) => {
+  /** Call the API as a user; stop on any error, since every step must work. */
+  const as = (user) => async (method, url, body) => {
+    const res = await fetch(base + url, {
+      method,
+      headers: { cookie: `uid=${user}`, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
-  });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`${method} ${url} as ${user}: ${res.status} ${JSON.stringify(json)}`);
+    return json;
+  };
 
-const port = await freePort();
-const base = `http://localhost:${port}`;
-const tmp = mkdtempSync(path.join(os.tmpdir(), 'annotation-screens-'));
-const server = spawn(process.execPath, ['--import', 'tsx', path.join(root, 'server', 'index.ts')], {
-  cwd: root,
-  env: { ...process.env, PORT: String(port), DB_FILE: path.join(tmp, 'app.db') },
-  stdio: ['ignore', 'ignore', 'inherit'],
-});
-let browser;
-const finish = async (code) => {
-  await browser?.close().catch(() => {});
-  server.kill();
-  rmSync(tmp, { recursive: true, force: true });
-  process.exit(code);
-};
-
-/** Call the API as a user; stop on any error, since every step must work. */
-const as = (user) => async (method, url, body) => {
-  const res = await fetch(base + url, {
-    method,
-    headers: { cookie: `uid=${user}`, 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`${method} ${url} as ${user}: ${res.status} ${JSON.stringify(json)}`);
-  return json;
-};
-
-/** Import the items, create one task per item, assign them; returns the task ids in item order. */
-async function setUp(project, assignments) {
-  const ada = as('ada');
-  await ada('POST', `/api/projects/${project}/admin/import`);
-  await ada('POST', `/api/projects/${project}/admin/tasks`);
-  const { tasks } = await ada('GET', `/api/projects/${project}/admin/tasks`);
-  const ids = tasks.map((t) => t.id);
-  for (const [worker, positions] of Object.entries(assignments)) {
-    await ada('POST', `/api/projects/${project}/admin/assign`, { taskIds: positions.map((i) => ids[i]), workerId: worker });
+  /** Import the items, create one task per item, assign them; returns the task ids in item order. */
+  async function setUp(project, assignments) {
+    const ada = as('ada');
+    await ada('POST', `/api/projects/${project}/admin/import`);
+    await ada('POST', `/api/projects/${project}/admin/tasks`);
+    const { tasks } = await ada('GET', `/api/projects/${project}/admin/tasks`);
+    const ids = tasks.map((t) => t.id);
+    for (const [worker, positions] of Object.entries(assignments)) {
+      await ada('POST', `/api/projects/${project}/admin/assign`, { taskIds: positions.map((i) => ids[i]), workerId: worker });
+    }
+    return ids;
   }
-  return ids;
-}
-const submit = (worker, project, task, seenRound, result) =>
-  as(worker)('POST', `/api/projects/${project}/work/tasks/${task}/submit`, { seenRound, result });
-const review = (reviewer, project, task, round, decision, checked, comment = '') =>
-  as(reviewer)('POST', `/api/projects/${project}/review/tasks/${task}`, { round, decision, checked, comment });
-
-try {
-  for (let i = 0; ; i++) {
-    const ok = await fetch(`${base}/api/session`).then(() => true, () => false);
-    if (ok) break;
-    if (i > 120 || server.exitCode !== null) throw new Error('The app did not start.');
-    await new Promise((r) => setTimeout(r, 500));
-  }
+  const submit = (worker, project, task, seenRound, result) =>
+    as(worker)('POST', `/api/projects/${project}/work/tasks/${task}/submit`, { seenRound, result });
+  const review = (reviewer, project, task, round, decision, checked, comment = '') =>
+    as(reviewer)('POST', `/api/projects/${project}/review/tasks/${task}`, { round, decision, checked, comment });
 
   // Image: wen misses the bicycle behind, sam returns it; wen's second photo waits for review.
   const street = await setUp('street-objects', { wen: [0, 1, 2, 3], lin: [4, 5] });
@@ -128,11 +90,7 @@ try {
   });
   await review('kai', 'llm-rating', rating[0], 1, 'pass', [0, 1]);
 
-  try {
-    browser = await chromium.launch({ channel: 'chrome', headless: true });
-  } catch {
-    throw new Error('npm run screenshots needs Google Chrome. Install it and run again.');
-  }
+  const browser = await chrome();
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
   const problems = [];
   page.on('pageerror', (e) => problems.push(e.message));
@@ -200,8 +158,4 @@ try {
 
   if (problems.length) throw new Error(`The pages logged errors:\n${problems.join('\n')}`);
   console.log('Done.');
-  await finish(0);
-} catch (err) {
-  console.error(err instanceof Error ? err.message : err);
-  await finish(1);
-}
+});

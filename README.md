@@ -267,8 +267,9 @@ six short scripted calls. `npm run make-audio -- projects/call-transcripts` turn
 with two macOS voices and wrote the WAV files, `data/items.yaml` and `data/answer-key.json` (where
 each turn really starts and ends). Later, [`e054ecc`](https://github.com/Fibi66/abaka_takehome/commit/e054ecc)
 added a transcript for every turn by adding one `perRegion` text control to `project.yaml`. No code
-changed. The answer key makes it possible to check work against the real turns. In the browser run
-before release, segments drawn with the mouse landed within 0.01 seconds of them.
+changed. The answer key makes it possible to check work against the real turns: `npm run e2e`
+draws the turns of one call with the mouse and checks that each lands within 0.05 seconds of the
+real one (in practice within 0.01).
 
 **LLM answer rating (text), YAML only.**
 [`eba3db8`](https://github.com/Fibi66/abaka_takehome/commit/eba3db8) changes two files:
@@ -278,6 +279,9 @@ objects, three `choice` controls scored 1 to 5, and a required rationale.
 
 ## Commands
 
+Run them in the project folder. Only `npm start` installs the dependencies by itself, so on a fresh
+clone run `npm start` once (or `npm install`) before the others.
+
 | Command | What it does |
 | --- | --- |
 | `npm start` | Installs dependencies on the first run, then starts the app (`PORT`, default 3000) |
@@ -285,6 +289,7 @@ objects, three `choice` controls scored 1 to 5, and a required rationale.
 | `npm run reset` | Deletes the local database (`storage/app.db`). Stop the server first. |
 | `npm test` | Runs the test suite (Vitest) |
 | `npm run typecheck` | Type-checks the server, shared and web code |
+| `npm run e2e` | Starts a throwaway copy of the app and uses it in Chrome: in the image, audio and code projects, one task goes from assignment through submit, return, fix and pass. Prints every check and exits with 1 if any fails. Needs Google Chrome. |
 | `npm run screenshots` | Starts a throwaway copy of the app, puts tasks into different states and saves the images below to `docs/screenshots/`. Needs Google Chrome. |
 | `npm run make-audio -- projects/<id>` | Rebuilds the synthetic calls from `dialogues.yaml`. macOS only, and only needed to change the calls. |
 
@@ -347,10 +352,13 @@ role checks, media files and the JSON Schema export. It also walks every folder 
 definition must load without problems and every item in its data file must be importable, so a new
 project is tested without changing the tests. `npm run typecheck` must also pass.
 
-Before release, a fresh clone was started with `npm start` and driven through the browser with a
-script. In each of the image, audio and code projects, one task went through submit, return, fix and
-pass. The script also checked that boxes stay on the photo at three window widths, and that a
-returned audio task comes back with every segment and its transcript.
+`npm run e2e` uses the real pages in Chrome, against a throwaway copy of the app with its own
+database, so your local data is not touched. In each of the image, audio and code projects, the admin
+imports the items, creates tasks and assigns two of them. Then one task goes through submit, return
+with a comment, fix and pass, done by that project's own worker and reviewer. Along the way it checks
+that boxes stay on the photo at three window widths, that a returned audio task comes back with
+every segment and its transcript, and that no page logs an error. It takes about 20 seconds, and
+it also passes on a fresh clone.
 
 ## Limits and assumptions
 
