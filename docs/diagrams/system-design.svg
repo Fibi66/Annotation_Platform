@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="850" viewBox="0 0 880 850" role="img" aria-labelledby="t d">
+<title id="t">Annotation Platform Builder: system design</title>
+<desc id="d">The browser pages call one Node.js process over a JSON API. Every request passes an access check, then the workflow engine, which writes to one SQLite file. Project folders hold the YAML definitions and media. Numbered steps follow one task from setup to review.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<rect id="canvas" x="0.5" y="0.5" width="879" height="849" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="24" y="36" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Annotation Platform Builder: system design</text>
+<text x="24" y="56" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" data-box="canvas">One Node.js process and one SQLite file. The numbers follow one task from setup to review.</text>
+<rect id="b0" x="16" y="74" width="252" height="470" rx="12" fill="#f3f8ff" stroke="#0969da" stroke-width="1"/>
+<rect id="b1" x="300" y="74" width="326" height="470" rx="12" fill="#f6f8fa" stroke="#818b98" stroke-width="1"/>
+<rect id="b2" x="658" y="74" width="206" height="470" rx="12" fill="#f2fbf4" stroke="#1a7f37" stroke-width="1"/>
+<text x="30" y="98" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#0550ae" text-anchor="start" data-box="b0">Browser</text>
+<text x="30" y="116" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b0">React 19 · Mantine · react-router</text>
+<text x="314" y="98" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b1">One Node.js 24 process</text>
+<text x="314" y="116" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b1">Express 5 · port 3000 · Vite serves the pages</text>
+<text x="672" y="98" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#116329" text-anchor="start" data-box="b2">Storage</text>
+<text x="672" y="116" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b2">SQLite + project folders</text>
+<rect id="b3" x="28" y="130" width="228" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="38" y="149" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b3">Login and portal</text>
+<text x="38" y="166" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b3">my projects and my role in each</text>
+<circle cx="242" cy="145" r="9" fill="#1f2328"/>
+<text x="242" y="149" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">1</text>
+<rect id="b4" x="28" y="186" width="228" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="38" y="205" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b4">Admin view</text>
+<text x="38" y="222" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b4">import, assign, follow progress</text>
+<circle cx="220" cy="201" r="9" fill="#1f2328"/>
+<text x="220" y="205" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">2</text>
+<circle cx="242" cy="201" r="9" fill="#1f2328"/>
+<text x="242" y="205" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">5</text>
+<rect id="b5" x="28" y="242" width="228" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="38" y="261" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b5">Worker view</text>
+<text x="38" y="278" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b5">to do, returned, submit</text>
+<circle cx="242" cy="257" r="9" fill="#1f2328"/>
+<text x="242" y="261" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">3</text>
+<rect id="b6" x="28" y="298" width="228" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="38" y="317" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b6">Reviewer view</text>
+<text x="38" y="334" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b6">queue, checklist, pass or return</text>
+<circle cx="242" cy="313" r="9" fill="#1f2328"/>
+<text x="242" y="317" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">4</text>
+<rect id="b7" x="28" y="360" width="228" height="100" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="38" y="379" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b7">Workspace</text>
+<text x="38" y="397" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b7">laid out from the definition:</text>
+<text x="38" y="415" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b7">image · waveform · text · code</text>
+<text x="38" y="433" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b7">boxes · segments · choice · text</text>
+<text x="38" y="451" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b7">one part per object and control</text>
+<rect id="b8" x="28" y="472" width="228" height="60" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="38" y="491" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b8">Answer rules (shared/, zod)</text>
+<text x="38" y="509" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b8">checked here before sending,</text>
+<text x="38" y="525" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b8">and again by the server</text>
+<rect id="b9" x="312" y="130" width="302" height="62" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="322" y="149" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b9">HTTP API (JSON)</text>
+<circle cx="600" cy="145" r="9" fill="#1f2328"/>
+<text x="600" y="149" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">1</text>
+<text x="322" y="167" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b9">/api/session   /api/portal</text>
+<text x="322" y="183" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b9">/api/projects/:pid/…   /media/:pid/…</text>
+<rect id="b10" x="312" y="210" width="302" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="322" y="229" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b10">Access check on every request</text>
+<text x="322" y="246" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b10">cookie → user → role in this project, else 403</text>
+<line x1="463" y1="192" x2="463" y2="209" stroke="#59636e" stroke-width="1.5" marker-end="url(#ah)"/>
+<rect id="b11" x="312" y="274" width="302" height="206" rx="8" fill="#faf5ff" stroke="#8250df" stroke-width="1.5"/>
+<line x1="463" y1="256" x2="463" y2="273" stroke="#59636e" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="322" y="295" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#6639ba" text-anchor="start" data-box="b11">Workflow engine (server/services)</text>
+<text x="322" y="313" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#6639ba" text-anchor="start" data-box="b11">what Label Studio keeps for paid editions</text>
+<text x="322" y="329" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b11">every change: 1 transaction (task + record + event)</text>
+<rect id="b12" x="322" y="344" width="128" height="50" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1"/>
+<text x="331" y="363" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b12">Assignment</text>
+<text x="331" y="381" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b12">import, assign</text>
+<circle cx="437" cy="358" r="9" fill="#8250df"/>
+<text x="437" y="362" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">2</text>
+<rect id="b13" x="476" y="344" width="128" height="50" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1"/>
+<text x="485" y="363" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b13">Submit</text>
+<text x="485" y="381" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b13">checks answers</text>
+<circle cx="591" cy="358" r="9" fill="#8250df"/>
+<text x="591" y="362" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">3</text>
+<rect id="b14" x="476" y="418" width="128" height="50" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1"/>
+<text x="485" y="437" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b14">Review</text>
+<text x="485" y="455" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b14">pass or return</text>
+<circle cx="591" cy="432" r="9" fill="#8250df"/>
+<text x="591" y="436" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">4</text>
+<rect id="b15" x="322" y="418" width="128" height="50" rx="8" fill="#ffffff" stroke="#8250df" stroke-width="1"/>
+<text x="331" y="437" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b15">History</text>
+<text x="331" y="455" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b15">rounds, rates</text>
+<circle cx="437" cy="432" r="9" fill="#8250df"/>
+<text x="437" y="436" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">5</text>
+<line x1="451" y1="369" x2="474" y2="369" stroke="#8250df" stroke-width="1.5" marker-end="url(#ahp)"/>
+<line x1="516" y1="395" x2="516" y2="416" stroke="#8250df" stroke-width="1.5" marker-end="url(#ahp)"/>
+<line x1="564" y1="417" x2="564" y2="396" stroke="#8250df" stroke-width="1.5" marker-end="url(#ahp)"/>
+<text x="524" y="410" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6639ba" text-anchor="start" data-box="canvas">pass</text>
+<text x="572" y="410" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#6639ba" text-anchor="start" data-box="canvas">fail</text>
+<rect id="b16" x="312" y="494" width="302" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="322" y="513" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b16">Project registry (startup)</text>
+<text x="322" y="530" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b16">every project.yaml checked, version hashed</text>
+<path d="M670,140 a91,10 0 0 1 182,0 v216 a91,10 0 0 1 -182,0 z" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M670,140 a91,10 0 0 0 182,0" fill="none" stroke="#1a7f37" stroke-width="1.5"/>
+<rect id="b17" x="670" y="150" width="182" height="206" rx="8" fill="none" stroke="none" stroke-width="1"/>
+<text x="761" y="172" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" data-box="b17">SQLite</text>
+<text x="761" y="189" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" data-box="b17">storage/app.db</text>
+<rect id="b18" x="686" y="202" width="150" height="22" rx="4" fill="#f2fbf4" stroke="#1a7f37" stroke-width="1"/>
+<text x="761" y="217" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" data-box="b18">items</text>
+<rect id="b19" x="686" y="232" width="150" height="22" rx="4" fill="#f2fbf4" stroke="#1a7f37" stroke-width="1"/>
+<text x="761" y="247" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" data-box="b19">tasks</text>
+<rect id="b20" x="686" y="262" width="150" height="22" rx="4" fill="#f2fbf4" stroke="#1a7f37" stroke-width="1"/>
+<text x="761" y="277" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" data-box="b20">annotations</text>
+<rect id="b21" x="686" y="292" width="150" height="22" rx="4" fill="#f2fbf4" stroke="#1a7f37" stroke-width="1"/>
+<text x="761" y="307" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" data-box="b21">reviews</text>
+<rect id="b22" x="686" y="322" width="150" height="22" rx="4" fill="#f2fbf4" stroke="#1a7f37" stroke-width="1"/>
+<text x="761" y="337" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle" data-box="b22">events</text>
+<rect id="b23" x="670" y="380" width="182" height="152" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
+<text x="680" y="399" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b23">projects/</text>
+<text x="680" y="419" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b23">users.yaml</text>
+<text x="680" y="436" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b23">&lt;id&gt;/project.yaml</text>
+<text x="680" y="453" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b23">&lt;id&gt;/data/items.*</text>
+<text x="680" y="470" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b23">&lt;id&gt;/media/</text>
+<text x="680" y="492" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b23">audio and images stay</text>
+<text x="680" y="508" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b23">here; the database keeps</text>
+<text x="680" y="524" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b23">only their paths</text>
+<line x1="256" y1="153" x2="284" y2="153" stroke="#59636e" stroke-width="1.5"/>
+<line x1="256" y1="209" x2="284" y2="209" stroke="#59636e" stroke-width="1.5"/>
+<line x1="256" y1="265" x2="284" y2="265" stroke="#59636e" stroke-width="1.5"/>
+<line x1="256" y1="321" x2="284" y2="321" stroke="#59636e" stroke-width="1.5"/>
+<line x1="284" y1="153" x2="284" y2="321" stroke="#59636e" stroke-width="1.5"/>
+<path d="M284,153 V161 H310" fill="none" stroke="#59636e" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M614,304 H642 V258 H684" fill="none" stroke="#1a7f37" stroke-width="1.5" marker-end="url(#ahg)"/>
+<path d="M670,517 H616" fill="none" stroke="#1a7f37" stroke-width="1.5" marker-end="url(#ahg)"/>
+<text x="24" y="578" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Request flow</text>
+<text x="856" y="578" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="end" data-box="canvas">…  stands for  /api/projects/:pid</text>
+<circle cx="33" cy="608" r="9" fill="#1f2328"/>
+<text x="33" y="612" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">1</text>
+<text x="50" y="612" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Sign in and open a project; the page lays itself out from the definition</text>
+<text x="50" y="630" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#424a53" text-anchor="start" data-box="canvas">POST /api/session    GET /api/portal    GET /api/projects/:pid</text>
+<circle cx="33" cy="652" r="9" fill="#1f2328"/>
+<text x="33" y="656" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">2</text>
+<text x="50" y="656" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Admin imports the items, creates one task per item and assigns them</text>
+<text x="50" y="674" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#424a53" text-anchor="start" data-box="canvas">POST …/admin/import    POST …/admin/tasks    POST …/admin/assign {taskIds, workerId}</text>
+<circle cx="33" cy="696" r="9" fill="#1f2328"/>
+<text x="33" y="700" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">3</text>
+<text x="50" y="700" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Worker opens a task and submits; the server checks the answer and the round</text>
+<text x="50" y="718" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#424a53" text-anchor="start" data-box="canvas">GET …/work/tasks    GET …/tasks/:tid (item, media URLs, every round)    GET /media/:pid/…</text>
+<text x="50" y="736" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#424a53" text-anchor="start" data-box="canvas">POST …/work/tasks/:tid/submit {seenRound, result}  →  tasks, annotations, events</text>
+<circle cx="33" cy="758" r="9" fill="#1f2328"/>
+<text x="33" y="762" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">4</text>
+<text x="50" y="762" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Reviewer passes or returns it; a returned task goes back to the same worker (step 3 again)</text>
+<text x="50" y="780" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#424a53" text-anchor="start" data-box="canvas">GET …/review/tasks    POST …/review/tasks/:tid {round, decision, checked, comment}  →  tasks, reviews, events</text>
+<circle cx="33" cy="802" r="9" fill="#1f2328"/>
+<text x="33" y="806" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">5</text>
+<text x="50" y="806" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Admin follows progress, pass rates and every round of every task</text>
+<text x="50" y="824" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#424a53" text-anchor="start" data-box="canvas">GET …/admin/overview    GET …/admin/tasks    GET …/admin/definition (JSON Schema)</text>
+</svg>

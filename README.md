@@ -5,6 +5,11 @@ turns it into a working annotation platform. The admin gets a page to import ite
 tasks. Workers get a workspace built from the definition. Reviewers get a queue where they pass work
 or send it back to the same worker with a comment.
 
+Every platform made this way gets a team workflow of the kind Label Studio keeps for its paid
+editions: roles checked on every request, task assignment, a review step that returns failed work
+to the same worker, every round of work kept, an activity log, and progress and pass rates. The
+[system design](#system-design) shows how the pieces fit, down to the API calls.
+
 Four projects are built this way:
 
 | Project | Media | Items | What workers do |
@@ -74,28 +79,49 @@ projects: Sam works on calls and reviews photos, and Wen does the opposite.
 | Kai Novak | | reviewer | reviewer | reviewer |
 | Mia Torres | | | worker | worker |
 
-## How it works
+## System design
 
-A project is a folder under `projects/`. When the server starts, it reads every folder, checks each
-definition and serves it. Nothing is generated: the pages read the definition when they load and
-build the workspace from a small set of parts. There is a view for each kind of object (image,
-audio, text or code) and an input for each kind of control (boxes, time segments, single choice,
-free text).
+![System design: the browser, one Node.js process and storage, with the API calls that take one task from setup to review](docs/diagrams/system-design.svg)
 
-```mermaid
-flowchart TB
-  F["project folder<br/>YAML, data, media"] --> L["loader<br/>checks it"]
-  L --> S["server<br/>checks roles"]
-  S <--> DB[("SQLite")]
-  S --> W["pages built from<br/>the definition"]
-```
+Each role has its own pages, and they all call one JSON API under `/api/`. Images and audio come
+from `/media/:pid/…`. Every route under a project first checks the user's role in that project. The
+services in `server/services/` are the workflow engine. They make every change, each in one
+transaction, so a task's new status, the answer or review behind it and the event that logs it are
+written together or not at all. SQLite keeps the tasks and answers. The project folders keep the
+definitions and media, and the server reads them at startup. The numbers follow one task, and the
+list under the picture gives the calls each step makes.
 
-From the controls, the app works out what one answer must look like. The browser checks an answer
-before it is sent and points at the field that is missing or wrong. The server checks it again with
-the same code and refuses anything that does not fit.
+### The team workflow Label Studio keeps for its paid editions
 
-Every project shares the same task flow. The admin creates and assigns tasks, the worker submits,
-and the reviewer passes the task or returns it with a comment to the same worker, who fixes it and
+On Label Studio's [comparison of its editions](https://labelstud.io/guide/label_studio_compare),
+most of the features below are only in the paid editions, Starter Cloud and Enterprise. The brief
+asks for this workflow, so here it is part of the engine, and every project defined in YAML gets
+all of it without code. Where this version is simpler, the table says so.
+
+| Feature<br><sub>Label Studio editions that have it</sub> | How it works here | API and code |
+| --- | --- | --- |
+| **Project roles, checked on every request**<br><sub>Starter Cloud, Enterprise</sub> | Each `project.yaml` names its admins, workers and reviewers, so one person can have different roles in different projects. Every route under a project looks up the caller's role first: 401 if nobody is signed in, 403 for the wrong role. Hiding buttons in the pages is only a convenience. | `projectAccess()` in `server/access.ts` |
+| **Project membership**<br><sub>Starter Cloud, Enterprise</sub> | The portal lists only your projects, with your role in each and what is waiting for you. | `GET /api/portal` |
+| **Assign tasks**<br><sub>Starter Cloud, Enterprise</sub> | The admin ticks tasks and picks a worker. A task can move to another worker until its first submit. After that it stays with the worker who did it. | `POST …/admin/assign`<br>`server/services/admin.ts` |
+| **Reviewer workflow**<br><sub>Starter Cloud (limited), Enterprise</sub> | *Simpler here:* each project has one review queue, oldest first, shared by its reviewers. Tasks are not assigned to a particular reviewer. | `GET …/review/tasks` |
+| **Failed work goes back to the same worker**<br><sub>Not a row on that page; the brief asks for it</sub> | A pass needs every checklist item ticked, and a return needs a comment. The returned task keeps its worker, comes first in that worker's list, and opens with the comment and the last answer. | `POST …/review/tasks/:tid`<br>`server/services/review.ts` |
+| **Comments**<br><sub>Starter Cloud, Enterprise</sub> | *Simpler here:* each review keeps one comment and the checklist items left unticked. There are no threads and no notifications. | `reviews.comment`<br>`reviews.failed_checks` |
+| **Simplified annotator interface**<br><sub>Starter Cloud, Enterprise</sub> | Workers see only their own tasks, and one button opens the next one, returned tasks first. | `GET …/work/tasks` |
+| **Annotation history**<br><sub>Starter Cloud, Enterprise</sub> | Each submit adds a round and never overwrites the one before. The reviewer sees what changed since the last round, and the admin sees every round with its review. | `annotations` table<br>`GET …/tasks/:tid` |
+| **Project dashboard**<br><sub>Enterprise</sub> | Progress (passed tasks out of all tasks), the pass rate of all reviews, and the number of tasks in each status. | `GET …/admin/overview` |
+| **Annotator performance**<br><sub>Enterprise</sub> | *Simpler here:* for each worker, the tasks assigned, waiting, returned and passed, and the pass rate. No time tracking and no agreement scores. | `server/services/stats.ts` |
+| **Activity log**<br><sub>Enterprise</sub> | Every change adds an event in the same transaction: who did what, the status before and after, and details such as the round. The admin's task page shows them as a timeline. | `events` table |
+
+`…` stands for `/api/projects/:pid`. Not built: real sign-in and single sign-on, notifications,
+assigning reviewers, and quality checks such as agreement scores (see
+[Limits](#limits-and-assumptions)).
+
+### The review loop, request by request
+
+![One task through the review loop: each request, the check it must pass and the rows it writes](docs/diagrams/review-loop.svg)
+
+Every project shares this task flow. The admin creates and assigns tasks, the worker submits, and
+the reviewer passes the task or returns it with a comment to the same worker, who fixes it and
 submits again. The pages call `assigned` *To do* and `submitted` *Waiting for review*.
 
 ```mermaid
@@ -108,9 +134,33 @@ stateDiagram-v2
   returned --> submitted: fix
 ```
 
-Each change of status happens only if the task is still in the status the page expected. So a
-double click, two open tabs, or two reviewers on the same task cannot both win: the second one is
-told what happened instead. Every change is also written as an event.
+Each change of status happens only if the task is still in the status and round the page expected.
+A submit sends the round it started from (`seenRound`), and a review sends the round it judged. So
+a double click, two open tabs, or two reviewers on the same task cannot both win: the second one
+gets a 409 that says what happened, and nothing is written.
+
+### Data model
+
+![Data model: the five tables and how they link](docs/diagrams/data-model.svg)
+
+Every project uses the same five tables, whatever its media. What differs between projects is kept
+as JSON: `items.data` is an item as it was imported, and `annotations.result` is one answer in the
+shape the project's controls give it (see [Defining a project](#defining-a-project)). `tasks` is the
+only table that changes in place, and it says where each task is now. `annotations`, `reviews` and
+`events` only ever get new rows. So a returned task keeps round 1 next to round 2, every review
+points at the round it judged, and the events give the whole timeline.
+
+### From a YAML file to pages
+
+A project is a folder under `projects/`. When the server starts, it reads every folder, checks each
+definition and serves it. Nothing is generated: the pages read the definition when they load and
+build the workspace from a small set of parts. There is a view for each kind of object (image,
+audio, text or code) and an input for each kind of control (boxes, time segments, single choice,
+free text).
+
+From the controls, the app works out what one answer must look like. The browser checks an answer
+before it is sent and points at the field that is missing or wrong. The server checks it again with
+the same code and refuses anything that does not fit.
 
 ## Defining a project
 
@@ -333,6 +383,7 @@ server/        Express app: project loader, task services, routes, SQLite
 web/src/       React pages (portal, admin, work, review), object views, controls
 scripts/       start, reset, screenshots, make-audio
 tests/         Vitest tests
+docs/          one-pager, screenshots, diagrams (node docs/diagrams/make.mjs redraws them)
 ```
 
 - **One process.** Express serves the API, the media files (with range requests, so audio can seek)
@@ -343,7 +394,8 @@ tests/         Vitest tests
   options and the shape of its value, plus one component in `web/src/`. A new control type is
   added there once, and every project can use it by name.
 - **Five tables.** `items`, `tasks`, `annotations` (one per submitted round), `reviews` and
-  `events`. A status change and its event are written in one transaction.
+  `events`. A status change and its event are written in one transaction. See
+  [Data model](#data-model).
 - **Roles on every request.** The server checks the user's role in that project before every read
   and write. Workers only see their own tasks, and reviewers share one queue per project.
 

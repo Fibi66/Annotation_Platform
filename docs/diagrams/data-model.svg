@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="468" viewBox="0 0 880 468" role="img" aria-labelledby="t d">
+<title id="t">Data model: five tables</title>
+<desc id="d">items holds the raw data, tasks holds the current state of each task and is updated in place, annotations, reviews and events only ever get new rows.</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<rect id="canvas" x="0.5" y="0.5" width="879" height="467" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="24" y="36" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Data model: five tables in one SQLite file</text>
+<text x="24" y="56" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" data-box="canvas">Every project uses the same tables. An answer is one JSON document shaped by the project’s controls.</text>
+<rect id="b0" x="16" y="76" width="136" height="124" rx="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
+<path d="M16,112 H152" stroke="#818b98" stroke-width="1"/>
+<rect x="16.75" y="76.75" width="134.5" height="35" rx="7" fill="#f6f8fa"/>
+<text x="26" y="92" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b0">items</text>
+<text x="26" y="106" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b0">written once</text>
+<text x="26" y="132" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b0">project_id</text>
+<text x="142" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b0">PK</text>
+<text x="26" y="150" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b0">id</text>
+<text x="142" y="150" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b0">PK</text>
+<text x="26" y="168" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b0">data</text>
+<text x="142" y="168" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b0">JSON</text>
+<text x="26" y="186" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b0">imported_at</text>
+<rect id="b1" x="196" y="76" width="214" height="178" rx="8" fill="#ffffff" stroke="#bf8700" stroke-width="1.5"/>
+<path d="M196,112 H410" stroke="#bf8700" stroke-width="1"/>
+<rect x="196.75" y="76.75" width="212.5" height="35" rx="7" fill="#fff8e1"/>
+<text x="206" y="92" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" fill="#7d4e00" text-anchor="start" data-box="b1">tasks</text>
+<text x="206" y="106" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#7d4e00" text-anchor="start" data-box="b1">one per item · updated in place</text>
+<text x="206" y="132" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">id</text>
+<text x="400" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b1">PK</text>
+<text x="206" y="150" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">project_id, item_id</text>
+<text x="400" y="150" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b1">UNIQUE</text>
+<text x="206" y="168" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">status</text>
+<text x="400" y="168" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b1">5 values</text>
+<text x="206" y="186" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">worker_id</text>
+<text x="206" y="204" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">submit_count</text>
+<text x="400" y="204" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b1">= rounds</text>
+<text x="206" y="222" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">definition_version</text>
+<text x="206" y="240" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b1">updated_at</text>
+<rect id="b2" x="454" y="76" width="184" height="142" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M454,112 H638" stroke="#1a7f37" stroke-width="1"/>
+<rect x="454.75" y="76.75" width="182.5" height="35" rx="7" fill="#f2fbf4"/>
+<text x="464" y="92" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" fill="#116329" text-anchor="start" data-box="b2">annotations</text>
+<text x="464" y="106" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#116329" text-anchor="start" data-box="b2">one per round · append only</text>
+<text x="464" y="132" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b2">id</text>
+<text x="628" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b2">PK</text>
+<text x="464" y="150" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b2">task_id, round</text>
+<text x="628" y="150" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b2">UNIQUE</text>
+<text x="464" y="168" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b2">worker_id</text>
+<text x="464" y="186" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b2">result</text>
+<text x="628" y="186" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b2">JSON</text>
+<text x="464" y="204" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b2">submitted_at</text>
+<rect id="b3" x="682" y="76" width="182" height="160" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M682,112 H864" stroke="#1a7f37" stroke-width="1"/>
+<rect x="682.75" y="76.75" width="180.5" height="35" rx="7" fill="#f2fbf4"/>
+<text x="692" y="92" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" fill="#116329" text-anchor="start" data-box="b3">reviews</text>
+<text x="692" y="106" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#116329" text-anchor="start" data-box="b3">one per round · append only</text>
+<text x="692" y="132" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b3">id</text>
+<text x="854" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b3">PK</text>
+<text x="692" y="150" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b3">annotation_id</text>
+<text x="854" y="150" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b3">UNIQUE</text>
+<text x="692" y="168" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b3">reviewer_id</text>
+<text x="692" y="186" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b3">decision</text>
+<text x="854" y="186" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b3">pass / fail</text>
+<text x="692" y="204" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b3">comment</text>
+<text x="692" y="222" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b3">failed_checks</text>
+<text x="854" y="222" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b3">JSON</text>
+<rect id="b4" x="196" y="298" width="442" height="124" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+<path d="M196,334 H638" stroke="#1a7f37" stroke-width="1"/>
+<rect x="196.75" y="298.75" width="440.5" height="35" rx="7" fill="#f2fbf4"/>
+<text x="206" y="314" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" fill="#116329" text-anchor="start" data-box="b4">events</text>
+<text x="206" y="328" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#116329" text-anchor="start" data-box="b4">one per change · append only · the activity log</text>
+<text x="206" y="354" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b4">task_id, actor_id</text>
+<text x="206" y="372" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b4">type</text>
+<text x="628" y="372" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b4">submitted, returned, passed, … (7 kinds)</text>
+<text x="206" y="390" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b4">from_status → to_status</text>
+<text x="206" y="408" xml:space="preserve" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start" data-box="b4">detail</text>
+<text x="628" y="408" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="end" data-box="b4">JSON, e.g. {"round": 2}</text>
+<line x1="194" y1="140" x2="155" y2="140" stroke="#8c959f" stroke-width="1.2" marker-end="url(#ah)"/>
+<text x="174" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="middle" data-box="canvas">1 : 1</text>
+<line x1="452" y1="140" x2="413" y2="140" stroke="#8c959f" stroke-width="1.2" marker-end="url(#ah)"/>
+<text x="432" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="middle" data-box="canvas">n : 1</text>
+<line x1="680" y1="140" x2="641" y2="140" stroke="#8c959f" stroke-width="1.2" marker-end="url(#ah)"/>
+<text x="660" y="132" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="middle" data-box="canvas">1 : 1</text>
+<line x1="294" y1="296" x2="294" y2="257" stroke="#8c959f" stroke-width="1.2" marker-end="url(#ah)"/>
+<text x="316" y="284" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="middle" data-box="canvas">n : 1</text>
+<rect x="24" y="437" width="14" height="14" rx="3" fill="#f6f8fa" stroke="#818b98"/>
+<text x="44" y="448" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="canvas">written once</text>
+<rect x="140" y="437" width="14" height="14" rx="3" fill="#fff8e1" stroke="#bf8700"/>
+<text x="160" y="448" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="canvas">current state, changed in place</text>
+<rect x="370" y="437" width="14" height="14" rx="3" fill="#f2fbf4" stroke="#1a7f37"/>
+<text x="390" y="448" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="canvas">history, rows are only ever added</text>
+</svg>
