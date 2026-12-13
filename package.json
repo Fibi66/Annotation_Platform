@@ -12,7 +12,8 @@
     "check": "tsx server/check.ts",
     "reset": "node scripts/reset.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "make-audio": "tsx scripts/make-audio.ts"
   },
   "dependencies": {
     "@mantine/core": "9.9.1",

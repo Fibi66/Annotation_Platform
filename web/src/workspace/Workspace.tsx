@@ -115,6 +115,8 @@ export function Workspace({ definition, item, media, value, onChange, issues = [
                             color={labelColor(regionControl, label)}
                             variant={active ? 'filled' : 'light'}
                             onClick={() => setActiveLabels((prev) => ({ ...prev, [regionControl.name]: label }))}
+                            // Keep focus where it was, so keys like Space still reach the object.
+                            onMouseDown={(event) => event.preventDefault()}
                             aria-pressed={active}
                             title={i < 9 && regionControl === firstRegionControl ? `Press ${i + 1}` : undefined}
                           >
