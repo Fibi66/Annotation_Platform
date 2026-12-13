@@ -80,7 +80,7 @@ audio, text or code) and an input for each kind of control (boxes, time segments
 free text).
 
 ```mermaid
-flowchart LR
+flowchart TB
   F["project folder<br/>YAML, data, media"] --> L["loader<br/>checks it"]
   L --> S["server<br/>checks roles"]
   S <--> DB[("SQLite")]
@@ -97,7 +97,6 @@ submits again. The pages call `assigned` *To do* and `submitted` *Waiting for re
 
 ```mermaid
 stateDiagram-v2
-  direction LR
   [*] --> unassigned: create
   unassigned --> assigned: assign
   assigned --> submitted: submit
