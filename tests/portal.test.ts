@@ -44,4 +44,11 @@ describe('portal to-do counts', () => {
       'street-objects': { role: 'admin', passed: 0, total: 8, notImported: 0, unassigned: 6 },
     });
   });
+
+  it('lists the projects by name, not by folder', async () => {
+    server = await startServer();
+    const names = ((await server.as('ada')('GET', '/api/portal')).body.projects as { name: string }[]).map((p) => p.name);
+    // The folders sort as Audio, Code, LLM answer, Image.
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  });
 });

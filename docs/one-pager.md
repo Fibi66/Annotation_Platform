@@ -3,12 +3,12 @@
 **What it is.** Each annotation project is a folder with one YAML definition, a data file and its
 media. One engine reads every definition and runs the project: admin, worker and reviewer pages,
 the review loop, and progress and pass rates. Admins can also write a new project in the app,
-checked and previewed as they type. Four projects run on it: call transcripts (audio), street
-objects (image), code correctness (code), and LLM answer rating, added later with two files and no
+checked and previewed as they type. Four projects run on it: Audio (support calls), Image (street
+photos), Code (Python functions), and LLM answer (rated 1 to 5), added later with two files and no
 code.
 
-**Demo accounts.** Run `npm start` and sign in at http://localhost:3000 as `ada@example.com` (admin
-of every project) or `sam@`, `wen@`, `lin@`, `kai@`, `mia@example.com`. Password: `label-demo-2026`.
+**Demo accounts.** Run `npm start`, open http://localhost:3000 and sign in as `ada@example.com`
+(admin), `sam@example.com` (worker) or `lin@example.com` (reviewer). Password: `label`.
 
 **Architecture.** One Node process: Express serves the API, the media and the React app
 (through Vite). One SQLite file holds five tables: items, tasks, annotations (one per round),
@@ -49,8 +49,7 @@ projects, 19,800 tasks) a submit took about 1 ms, the heaviest page 64 ms. A per
 project. Media sits in the project folder or at a public URL. The data is public or synthetic: CC0
 photos, speech generated with macOS `say`, and code and answers written for the demo.
 
-**How each instance was created.** *Code correctness:* the engine's core was built against it.
-*Street objects* and *call transcripts:* an engine commit for the media type (boxes, or the waveform
-and segments), then a commit with only the project folder; the per-turn transcripts came later
-through the YAML alone. *LLM answer rating:* one commit, two files. Commit links are in the
-[README](../README.md).
+**How each instance was created.** *Code:* the engine's core was built against it. *Image* and
+*Audio:* an engine commit for the media type (boxes, or the waveform and segments), then a commit
+with only the project folder; the per-turn transcripts came later through the YAML alone.
+*LLM answer:* one commit, two files. Commit links are in the [README](../README.md).

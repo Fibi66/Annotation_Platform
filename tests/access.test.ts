@@ -12,7 +12,7 @@ describe('portal and project access', () => {
     const ada = await server.as('ada')('GET', '/api/portal');
     expect(ada.status).toBe(200);
     expect(ada.body.projects).toContainEqual(
-      expect.objectContaining({ id: 'code-correctness', name: 'Code correctness', role: 'admin', modality: 'code' }),
+      expect.objectContaining({ id: 'code-correctness', name: 'Code', role: 'admin', modality: 'code' }),
     );
     const mia = await server.as('mia')('GET', '/api/portal');
     expect(mia.body.projects).toContainEqual(expect.objectContaining({ id: 'code-correctness', role: 'worker' }));

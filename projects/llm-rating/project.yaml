@@ -1,4 +1,4 @@
-name: LLM answer rating
+name: LLM answer
 description: Score model answers to user questions for accuracy, helpfulness and clarity.
 instructions: |
   Read the user's question, then the model's answer. Score each aspect from 1 to 5, on its own:
@@ -11,8 +11,8 @@ data:
   file: data/items.yaml
 members:
   admin: [ada]
-  worker: [mia]
-  reviewer: [kai]
+  worker: [sam]
+  reviewer: [lin]
 objects:
   - name: question
     type: text

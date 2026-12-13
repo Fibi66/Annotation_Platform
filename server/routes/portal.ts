@@ -55,7 +55,7 @@ function todoFor(ctx: AppContext, project: LoadedProject, userId: string, role: 
 export function portalRoutes(ctx: AppContext): Router {
   const router = Router();
 
-  /** The unified portal: every project I am in, with my role and what is waiting for me. */
+  /** The unified portal: every project I am in, by name, with my role and what is waiting for me. */
   router.get('/api/portal', requireUser(ctx), (_req, res) => {
     const user = currentUser(res);
     const projects: PortalProject[] = [];
@@ -72,6 +72,7 @@ export function portalRoutes(ctx: AppContext): Router {
         todo: todoFor(ctx, project, user.id, role),
       });
     }
+    projects.sort((a, b) => a.name.localeCompare(b.name));
     const body: PortalResponse = { user, projects };
     res.json(body);
   });

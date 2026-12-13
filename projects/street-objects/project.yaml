@@ -1,4 +1,4 @@
-name: Street objects
+name: Image
 description: Draw a box around every person, car, bicycle and dog in street photos.
 instructions: |
   Box every person, car, bicycle and dog you can clearly see, one box per object.
@@ -11,8 +11,8 @@ data:
   file: data/items.yaml
 members:
   admin: [ada]
-  worker: [wen, lin]
-  reviewer: [sam, kai]
+  worker: [sam]
+  reviewer: [lin]
 objects:
   - name: photo
     type: image

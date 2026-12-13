@@ -127,10 +127,10 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     await leftTask(id);
   }
 
-  // ---------- Image: Wen boxes a photo, Sam reviews ----------
+  // ---------- Image: Sam boxes a photo, Lin reviews ----------
   {
     const P = 'street-objects';
-    const id = (await setUp(P, 'wen'))['street-01'];
+    const id = (await setUp(P, 'sam'))['street-01'];
     const photo = () => page.getByTestId('image-photo');
     const imageReady = () =>
       page.locator('[data-testid=image-photo] img').evaluate((img) => img.complete || new Promise((r) => (img.onload = r)));
@@ -171,7 +171,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
       }
     }
 
-    await login('wen');
+    await login('sam');
     await openNext(P, id, 'Start labeling');
     await imageReady();
     const step = (name) => page.getByTestId(`step-${name}`).getAttribute('data-state');
@@ -188,28 +188,28 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     await leftTask(id);
     let d = await detail(P, id);
     const round1 = d.rounds[0].result.objects;
-    check(d.task.status === 'submitted' && round1.map((b) => b.label).join() === 'person,person,bicycle', 'Wen drew and submitted 3 boxes: person, person, bicycle');
+    check(d.task.status === 'submitted' && round1.map((b) => b.label).join() === 'person,person,bicycle', 'Sam drew and submitted 3 boxes: person, person, bicycle');
 
-    await login('sam');
+    await login('lin');
     await openReview(P, id);
     await imageReady();
     await alignedAtWidths(round1, 'review');
     const comment = 'There are two bicycles: the one behind the first needs its own box.';
     await decide(id, 'fail', [1, 2], comment);
     d = await detail(P, id);
-    check(d.task.status === 'returned' && d.task.workerId === 'wen', 'Sam returned it, and it is still assigned to Wen');
+    check(d.task.status === 'returned' && d.task.workerId === 'sam', 'Lin returned it, and it is still assigned to Sam');
 
-    await login('wen');
+    await login('sam');
     await openNext(P, id, 'Fix returned task');
     await imageReady();
-    check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Sam's comment");
+    check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Lin's comment");
     await alignedAtWidths(round1, 'rework');
     await page.keyboard.press('3');
     await drawBox(45.8, 51.7, 36.5, 33.0);
     await page.getByTestId('submit-task').click();
     await leftTask(id);
 
-    await login('sam');
+    await login('lin');
     await openReview(P, id);
     await imageReady();
     const changed = flat(await page.getByTestId('changed-since').innerText());
@@ -219,7 +219,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(d.task.status === 'passed' && d.rounds.length === 2 && d.rounds[1].result.objects.length === 4, 'passed after 2 rounds, with 4 boxes');
   }
 
-  // ---------- Audio: Sam marks the turns of a call and writes them down, Wen reviews ----------
+  // ---------- Audio: Sam marks the turns of a call and writes them down, Lin reviews ----------
   {
     const P = 'call-transcripts';
     const id = (await setUp(P, 'sam'))['call-01'];
@@ -278,19 +278,19 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(turns1.length === key.turns.length && turns1.every((t, i) => t.label === key.turns[i].speaker), `Sam submitted ${turns1.length} turns with the right speakers`);
     check(gap < 0.05, `segments marked with the mouse are within ${gap.toFixed(3)}s of the real turns`);
 
-    await login('wen');
+    await login('lin');
     await openReview(P, id);
     await ready();
     check((await segmentRows()) === key.turns.length, 'the reviewer sees every turn');
     const comment = 'Turn 3: the order number ends with "one".';
     await decide(id, 'fail', [0, 1, 2], comment);
     d = await detail(P, id);
-    check(d.task.status === 'returned' && d.task.workerId === 'sam', 'Wen returned it, and it is still assigned to Sam');
+    check(d.task.status === 'returned' && d.task.workerId === 'sam', 'Lin returned it, and it is still assigned to Sam');
 
     await login('sam');
     await openNext(P, id, 'Fix returned task');
     await ready();
-    check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Wen's comment");
+    check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Lin's comment");
     check((await segmentRows()) === turns1.length, `all ${turns1.length} segments are back`);
     const previews = await Promise.all(turns1.map(async (_, i) => flat(await page.getByTestId(`region-turns-${i}-answers`).innerText())));
     check(previews.every((p, i) => p.includes(turns1[i].transcript)), 'every segment still has its transcript');
@@ -307,7 +307,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     const changedTexts = turns2.filter((t, i) => t.transcript !== turns1[i].transcript).length;
     check(sameSegments && changedTexts === 1 && turns2[2].transcript === key.turns[2].text, 'round 2 keeps the segments and changes only the text of turn 3');
 
-    await login('wen');
+    await login('lin');
     await openReview(P, id);
     await ready();
     const changed = flat(await page.getByTestId('changed-since').innerText());
@@ -317,13 +317,13 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(d.task.status === 'passed' && d.rounds.length === 2, 'passed after 2 rounds');
   }
 
-  // ---------- Code: Mia judges a function, Kai reviews ----------
+  // ---------- Code: Sam judges a function, Lin reviews ----------
   {
     const P = 'code-correctness';
-    const id = (await setUp(P, 'mia'))['fib'];
+    const id = (await setUp(P, 'sam'))['fib'];
     const verdict = (name) => page.getByTestId('control-verdict').getByRole('radio', { name, exact: true });
 
-    await login('mia');
+    await login('sam');
     await openNext(P, id, 'Start labeling');
     await verdict('correct').check();
     const first = 'It checks for negative n and adds the last two numbers each step.';
@@ -331,24 +331,24 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     await page.getByTestId('submit-task').click();
     await leftTask(id);
 
-    await login('kai');
+    await login('lin');
     await openReview(P, id);
     const comment = 'fib(1) returns 0: range(n - 1) on line 6 runs one step too few.';
     await decide(id, 'fail', [], comment);
     let d = await detail(P, id);
-    check(d.task.status === 'returned' && d.task.workerId === 'mia', 'Kai returned it, and it is still assigned to Mia');
+    check(d.task.status === 'returned' && d.task.workerId === 'sam', 'Lin returned it, and it is still assigned to Sam');
 
-    await login('mia');
+    await login('sam');
     await openNext(P, id, 'Fix returned task');
-    check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Kai's comment");
+    check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Lin's comment");
     const kept = (await verdict('correct').isChecked()) && (await page.getByTestId('control-reason').inputValue()) === first;
-    check(kept, "Mia's earlier verdict and reason are filled in");
+    check(kept, "Sam's earlier verdict and reason are filled in");
     await verdict('buggy').check();
     await page.getByTestId('control-reason').fill('Line 6: range(n - 1) runs one step too few, so fib(1) returns 0 instead of 1.');
     await page.getByTestId('submit-task').click();
     await leftTask(id);
 
-    await login('kai');
+    await login('lin');
     await openReview(P, id);
     const changed = flat(await page.getByTestId('changed-since').innerText());
     check(changed.includes('Is the code correct?'), `the reviewer sees what changed: ${changed}`);
@@ -365,13 +365,13 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(/^1 \/ \d+ passed$/.test(card), `ada's home page, ${P}: ${card}`);
   }
 
-  // ---------- New project: a copy of Street objects with other labels ----------
+  // ---------- New project: a copy of the Image project with other labels ----------
   console.log('\nnew project');
   await page.getByTestId('new-project').click();
   await page.getByTestId('template-street-objects').click();
   const editor = page.getByTestId('yaml-editor');
   const yaml = await editor.inputValue();
-  check(yaml.includes('name: Street objects copy'), 'the copy starts from the Street objects definition');
+  check(yaml.includes('name: Image copy'), 'the copy starts from the Image definition');
   await editor.fill(yaml.replace('labels: [person, car, bicycle, dog]', 'labels: [cat, dog]').replace(/^name: .*$/m, 'name: Street cats'));
   await page.getByTestId('yaml-ok').waitFor();
   const chips = await page

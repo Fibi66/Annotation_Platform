@@ -5,30 +5,20 @@
 # the password itself: set or change it with `npm run set-password -- <email>`,
 # then restart the server. A user without a password cannot sign in yet.
 #
-# Demo accounts: every sample user below has the password label-demo-2026
-# (also listed in the README under "Demo accounts").
+# Demo accounts: Ada is the admin, Sam the worker and Lin the reviewer of every
+# project. All three have the password `label` (also listed in the README
+# under "Demo accounts"). It is shorter than npm run set-password allows, to
+# keep the demo quick.
 users:
   - id: ada
     name: Ada Park
     email: ada@example.com
-    password: $scrypt$ln=15,r=8,p=1$B2vneFqNmG2yfDrBHGK1eQ$_FZjTGFi-aNKSJD9Gs_ZgjDWLlMOWQ5SRmT-HQPLl0U
+    password: $scrypt$ln=15,r=8,p=1$It8t2ekjTIpKNzz6yE2iBA$1VZv0-fSPrrAS81NieYpi3kiSm-PSThl15Fg7pHiT7s
   - id: sam
     name: Sam Rivera
     email: sam@example.com
-    password: $scrypt$ln=15,r=8,p=1$6hxfKjGA5UCfuLQ5m0WJQQ$jXOJ-3-0FvDM904DglDMLjQgFQkTYDAM54St_w7bU1o
-  - id: wen
-    name: Wen Li
-    email: wen@example.com
-    password: $scrypt$ln=15,r=8,p=1$jaiQRTVFRkvmQ1thCyHdUA$25wV5UYccAKwICHL7PbVYarfEC5J9UtM3phPa8Sm9NM
+    password: $scrypt$ln=15,r=8,p=1$P8a4WUjWzT16qnykOa2sfg$WCfGn40Tv0CBeB_Wpctg8F_Lm3kyN8nmpnwR1iGm4kY
   - id: lin
     name: Lin Chen
     email: lin@example.com
-    password: $scrypt$ln=15,r=8,p=1$mjJZsFw5wAt5tCmK86aqkg$4s4vn8ZKBaf5X2sKHd55aP7eNEAZZ0KLCC6QalYE4uI
-  - id: kai
-    name: Kai Novak
-    email: kai@example.com
-    password: $scrypt$ln=15,r=8,p=1$Rg8n07KHCW2DC1jprqjgrw$cF2b8HiuVBhLfThcpevxlRZqnA8HYWrOdjBo_-sHiTU
-  - id: mia
-    name: Mia Torres
-    email: mia@example.com
-    password: $scrypt$ln=15,r=8,p=1$LbbIVJwF7snqQPCqze87Jg$ZlW2KHOBDE7z8uo3f9lqn0TDQ8KuUlfeCgzql7Wjms4
+    password: $scrypt$ln=15,r=8,p=1$E8UoIu4KXFN2CzypQlypyQ$CUZcD2EVekqge1M2ECDWZg6rBK0DX_6vJs8cbr_orXs

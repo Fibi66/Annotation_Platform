@@ -31,14 +31,14 @@ describe('new projects', () => {
 
   it('offers a blank start and a copy of each project I run, all valid as they are', async () => {
     const { templates: list } = await templates();
-    expect(list.map((t) => t.from)).toEqual([null, 'call-transcripts', 'code-correctness', 'llm-rating', 'street-objects']);
+    expect(list.map((t) => t.from)).toEqual([null, 'call-transcripts', 'code-correctness', 'street-objects', 'llm-rating']);
     for (const t of list) {
       const check = (await server.as('ada')('POST', '/api/new-project/check', { yaml: t.yaml, from: t.from, data: t.data })).body as DraftCheckResponse;
       expect(check.issues, t.name).toEqual([]);
       expect(check.sample, t.name).not.toBeNull();
     }
     const street = list.find((t) => t.from === 'street-objects')!;
-    expect(street.yaml).toMatch(/^name: Street objects copy$/m);
+    expect(street.yaml).toMatch(/^name: Image copy$/m);
     expect(street.yaml).toContain('labels: [person, car, bicycle, dog]');
     expect(street.items).toBe(8);
   });
@@ -76,12 +76,12 @@ describe('new projects', () => {
     expect(readdirSync(createdDir)).toEqual(['street-cats']);
 
     const portal = (await server.as('ada')('GET', '/api/portal')).body as PortalResponse;
-    expect(portal.projects.find((p) => p.id === 'street-cats')).toMatchObject({ role: 'admin', name: 'Street objects copy' });
+    expect(portal.projects.find((p) => p.id === 'street-cats')).toMatchObject({ role: 'admin', name: 'Image copy' });
     const imported = await server.as('ada')('POST', '/api/projects/street-cats/admin/import');
     expect(imported.body).toMatchObject({ imported: 8, problems: [] });
     const project = await server.as('ada')('GET', '/api/projects/street-cats');
     expect(project.body.project.definition.controls[0].labels).toContain('cat');
-    expect((await server.as('wen')('GET', '/api/projects/street-cats')).body.role).toBe('worker');
+    expect((await server.as('sam')('GET', '/api/projects/street-cats')).body.role).toBe('worker');
 
     const again = loadRegistry(REPO_PROJECTS, server.ctx.db, createdDir);
     expect(again.projects.get('street-cats')?.file).toBe(`${path.basename(path.dirname(createdDir))}/projects/street-cats/project.yaml`);

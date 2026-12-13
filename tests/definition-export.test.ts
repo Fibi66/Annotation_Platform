@@ -11,7 +11,7 @@ afterEach(async () => {
 
 describe("the admin's Definition tab", () => {
   it('gives every repo project as written, with its output format as JSON Schema and the rules it cannot express', async () => {
-    server = await startServer();
+    server = await startServer(REPO_PROJECTS);
     const expected: Record<string, { rules: string[]; check: (schema: any) => void }> = {
       'call-transcripts': {
         rules: ['turns: end > start for every segment', 'turns: no two segments have the same id', 'turns[].transcript: must contain more than spaces'],

@@ -790,9 +790,8 @@ body {
   color: var(--ink);
   padding: 40px 56px;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
+  align-items: center;
+  justify-content: center;
 }
 
 .auth-aside::before {
@@ -802,7 +801,7 @@ body {
   background-image: linear-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 0, 0, 0.045) 1px, transparent 1px);
   background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse 75% 65% at 35% 40%, #000 15%, transparent 75%);
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 50%, #000 15%, transparent 75%);
   pointer-events: none;
 }
 
@@ -824,13 +823,6 @@ body {
   color: #222326;
 }
 
-.auth-tagline {
-  margin-top: 12px;
-  font-size: 18px;
-  color: var(--ink-soft);
-  letter-spacing: -0.005em;
-}
-
 .auth-main {
   display: flex;
   align-items: center;
@@ -843,24 +835,10 @@ body {
   max-width: 380px;
 }
 
-.auth-feature {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.auth-feature-icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--hairline);
-  background: var(--canvas);
-  box-shadow: var(--mantine-shadow-xs);
-  color: var(--brand);
+/* The left panel shows the logo on wide screens; this one stands in for it on narrow ones. */
+.auth-form-logo {
+  display: none;
+  margin-bottom: 28px;
 }
 
 @media (max-width: 62em) {
@@ -869,6 +847,9 @@ body {
   }
   .auth-aside {
     display: none;
+  }
+  .auth-form-logo {
+    display: block;
   }
 }
 

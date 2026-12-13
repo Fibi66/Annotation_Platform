@@ -1,4 +1,4 @@
-name: Call transcripts
+name: Audio
 description: Mark who speaks when in short support calls, and write down what they said.
 instructions: |
   Play the call, then mark each speaker turn. Pick the speaker (or press 1-2), click the waveform where the turn
@@ -11,8 +11,8 @@ data:
   file: data/items.yaml
 members:
   admin: [ada]
-  worker: [sam, lin]
-  reviewer: [wen]
+  worker: [sam]
+  reviewer: [lin]
 objects:
   - name: topic
     type: text

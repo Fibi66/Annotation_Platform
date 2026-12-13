@@ -13,12 +13,12 @@ to the same worker, every round of work kept, an activity log, and progress and 
 
 Four projects are built this way:
 
-| Project | Media | Items | What workers do |
+| Project | Folder | Items | What workers do |
 | --- | --- | --- | --- |
-| **Call transcripts** | audio | 6 synthetic support calls | Mark each speaker turn on the waveform and type what was said in it |
-| **Street objects** | image | 8 CC0 street photos | Draw a box around every person, car, bicycle and dog |
-| **Code correctness** | text (code) | 8 short Python functions | Decide whether the code does what its description says, and explain why |
-| **LLM answer rating** | text | 8 questions with model answers | Score accuracy, helpfulness and clarity from 1 to 5, then give a reason |
+| **Audio** | [`call-transcripts`](projects/call-transcripts) | 6 synthetic support calls | Mark each speaker turn on the waveform and type what was said in it |
+| **Image** | [`street-objects`](projects/street-objects) | 8 CC0 street photos | Draw a box around every person, car, bicycle and dog |
+| **Code** | [`code-correctness`](projects/code-correctness) | 8 short Python functions | Decide whether the code does what its description says, and explain why |
+| **LLM answer** | [`llm-rating`](projects/llm-rating) | 8 questions with model answers | Score accuracy, helpfulness and clarity from 1 to 5, then give a reason |
 
 The first three are the required instances. The fourth was added afterwards with two files and no
 code changes (see [How each project was made](#how-each-project-was-made)). The design is summed up
@@ -50,20 +50,20 @@ a worker, *To review* and *Reviewed* for a reviewer, and *Setup*, *Progress*, *T
 
 ### Try the whole loop
 
-1. Sign in as **ada@example.com** (admin). On Home, click **Set up** next to *Call transcripts*.
-   Click **Import 6 items**, which also makes a task for each item. Untick Lin Chen so that only Sam
-   Rivera is ticked, and click **Assign 6 tasks**.
+1. Sign in as **ada@example.com** (admin). On Home, click **Set up** next to *Audio*.
+   Click **Import 6 items**, which also makes a task for each item, then **Assign 6 tasks**, which
+   gives them to Sam Rivera, the worker.
 2. Sign out (the menu under your name, top right) and sign in as **sam@example.com** (worker). Click
    **Start labeling**. For each turn, pick *caller* or *agent* (or press 1 or 2). Click the waveform
    where the turn starts and press **Mark start** (or `[`), then click where it ends and press
    **Mark end** (or `]`). Dragging across the waveform works too. Type what was said. The step ticks
    once every turn has its words. Then click **Submit** (or press ⌘ Enter, or Ctrl Enter on
    Windows).
-3. Sign in as **wen@example.com** (reviewer) and click **Start reviewing**. Tick the checklist items
+3. Sign in as **lin@example.com** (reviewer) and click **Start reviewing**. Tick the checklist items
    the answer gets right, write what Sam should fix, and click **Return to Sam**.
-4. Back as Sam, click **Fix returned**. The task opens with Wen's comment and Sam's earlier answer
+4. Back as Sam, click **Fix returned**. The task opens with Lin's comment and Sam's earlier answer
    filled in. Fix it and click **Submit again**.
-5. As Wen, the page now says what changed since the last round. Tick every item and click **Pass**.
+5. As Lin, the page now says what changed since the last round. Tick every item and click **Pass**.
 6. As Ada, **Progress** shows how far the project is and each worker's pass rate. Under **Tasks**,
    each task's page shows every round, every review and every event.
 
@@ -72,19 +72,17 @@ The other projects work the same way. To make a project of your own, click **New
 
 ## Demo accounts
 
-Every account below has the password **`label-demo-2026`**. Everyone is listed once in
-[`projects/users.yaml`](projects/users.yaml), which keeps only a scrypt hash of each password. Each
-project's `project.yaml` gives people their roles, so one person can have different roles in
-different projects: Sam works on calls and reviews photos, and Wen does the opposite.
+All three accounts have the password **`label`**, and each has the same role in every project:
 
-| Account | Call transcripts | Street objects | Code correctness | LLM answer rating |
-| --- | --- | --- | --- | --- |
-| Ada Park, `ada@example.com` | admin | admin | admin | admin |
-| Sam Rivera, `sam@example.com` | worker | reviewer | | |
-| Wen Li, `wen@example.com` | reviewer | worker | | |
-| Lin Chen, `lin@example.com` | worker | worker | worker | |
-| Kai Novak, `kai@example.com` | | reviewer | reviewer | reviewer |
-| Mia Torres, `mia@example.com` | | | worker | worker |
+| Account | Role |
+| --- | --- |
+| Ada Park, `ada@example.com` | admin |
+| Sam Rivera, `sam@example.com` | worker |
+| Lin Chen, `lin@example.com` | reviewer |
+
+Everyone is listed once in [`projects/users.yaml`](projects/users.yaml), which keeps only a scrypt
+hash of each password. Each project's `project.yaml` gives people their roles, so one person can
+have different roles in different projects.
 
 To change a password, run `npm run set-password -- <email>` and restart the server.
 
@@ -196,7 +194,7 @@ the same code and refuses anything that does not fit.
 Every control can also have a `title`, a `hint` and `required: true`. A `choice` or `text` control
 with `perRegion: true` and a `target` belongs to each box or segment on that object instead of to
 the whole item. It is shown for the selected region, and its value is saved inside that region.
-*Call transcripts* uses this for the words of each turn:
+The Audio project uses this for the words of each turn:
 
 ```yaml
 controls:
@@ -318,7 +316,7 @@ Each project went in its own commit. When a project needed something the engine 
 such as drawing boxes or showing a waveform, that came first in a separate engine commit. That
 commit added a general feature, and no project name appears anywhere in the engine code.
 
-**Code correctness (text and code).** This was the first project, added in
+**Code.** This was the first project, added in
 [`055714b`](https://github.com/Fibi66/abaka_takehome/commit/055714b) with the definition loader. It
 has two text objects (the description and the code, with `language: python`) and two required
 controls: a `choice` between *correct* and *buggy*, and a `text` reason. The items in
@@ -326,7 +324,7 @@ controls: a `choice` between *correct* and *buggy*, and a `text` reason. The ite
 The shared task flow (import, assignment, submitting, review and rework) was built and tested
 against this project in steps 3 to 5.
 
-**Street objects (image).** The engine commit
+**Image.** The engine commit
 [`e6d84b3`](https://github.com/Fibi66/abaka_takehome/commit/e6d84b3) added image objects, box
 drawing and media serving. The project commit
 [`ab44391`](https://github.com/Fibi66/abaka_takehome/commit/ab44391) only adds the folder
@@ -336,7 +334,7 @@ label (or press 1 to 4) and drag to draw. Drag a box's tag to move it, drag its 
 it, use the arrow keys to nudge it, and press Delete to remove it. Boxes are saved in percent of the
 image, so they stay on their object at any window size. Reviewers see the same boxes, read-only.
 
-**Call transcripts (audio).** The engine commit
+**Audio.** The engine commit
 [`2c5d9f3`](https://github.com/Fibi66/abaka_takehome/commit/2c5d9f3) added audio objects: a waveform
 with a timeline, drawing segments, zoom, playback speed, and Space to play or pause. A later engine
 change added **Mark start** and **Mark end** (or `[` and `]`): they mark a segment at the play cursor,
@@ -350,7 +348,7 @@ changed. The answer key makes it possible to check work against the real turns: 
 marks the turns of one call with the mouse, some by dragging and some with Mark start and Mark end,
 and checks that each lands within 0.05 seconds of the real one (in practice within 0.01).
 
-**LLM answer rating (text), YAML only.**
+**LLM answer (text), YAML only.**
 [`eba3db8`](https://github.com/Fibi66/abaka_takehome/commit/eba3db8) changes two files:
 `project.yaml` and `data/items.yaml`, which holds eight questions with model answers of mixed
 quality, written for this demo. It changes no engine code and no tests. The definition has two text
@@ -376,7 +374,7 @@ clone run `npm start` once (or `npm install`) before the others.
 
 ## Screenshots
 
-The sign-in page, and Home for Sam, who works on calls and reviews photos:
+The sign-in page, and Home for Sam, the worker:
 
 ![Sign-in page](docs/screenshots/sign-in.png)
 
@@ -412,7 +410,7 @@ The admin's setup and progress, one task's full history, and the definition with
 
 ![Definition](docs/screenshots/definition.png)
 
-A new project copied from *Street objects*, with the labels changed to cat and dog. The preview
+A new project copied from *Image*, with the labels changed to cat and dog. The preview
 follows the YAML as it is typed:
 
 ![New project](docs/screenshots/new-project.png)
@@ -451,7 +449,9 @@ docs/          one-pager, screenshots, diagrams (node docs/diagrams/make.mjs red
 `npm test` covers sign-in and sessions, definition errors and their positions, the checks on
 answers (including per-region values), import, assignment, submitting, review and rework, conflicts
 between two tabs, role checks, media files, making a project in the app and the JSON Schema export.
-It also walks every folder in `projects/`: each definition must load without problems and every item
+These tests run on a copy of `projects/` with a bigger team than the three demo accounts: two
+workers in one project, and people outside a project. `npm test` also walks every folder in
+`projects/`: each definition must load without problems and every item
 in its data file must be importable, so a new project is tested without changing the tests.
 `npm run typecheck` must also pass.
 

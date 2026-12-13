@@ -1,4 +1,4 @@
-name: Code correctness
+name: Code
 description: Decide whether a short Python function does what its description says.
 instructions: |
   Read what the function should do, then read the code.
@@ -8,8 +8,8 @@ data:
   file: data/items.jsonl
 members:
   admin: [ada]
-  worker: [lin, mia]
-  reviewer: [kai]
+  worker: [sam]
+  reviewer: [lin]
 objects:
   - name: task
     type: text
