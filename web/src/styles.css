@@ -51,3 +51,92 @@ body {
     overflow-y: auto;
   }
 }
+
+/* Images with boxes. Box positions are percent of the image. */
+.image-stage-wrap {
+  text-align: center;
+}
+
+.image-stage {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  user-select: none;
+  touch-action: none;
+}
+
+.image-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 72vh;
+}
+
+.image-stage.editable {
+  cursor: crosshair;
+}
+
+.bbox {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid;
+  line-height: 16px;
+}
+
+.bbox[data-selected] {
+  z-index: 2;
+  outline: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.bbox.editable {
+  cursor: crosshair;
+}
+
+.bbox[data-invalid] {
+  border-style: dashed;
+  border-color: var(--mantine-color-red-6) !important;
+}
+
+.bbox.draft {
+  border-style: dashed;
+  pointer-events: none;
+}
+
+.bbox-tag {
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  border-radius: 3px 3px 0 0;
+  pointer-events: none;
+}
+
+.bbox-tag.grip {
+  pointer-events: auto;
+  cursor: move;
+}
+
+.bbox-tag.inside {
+  top: 0;
+  bottom: auto;
+  left: 0;
+  border-radius: 0 0 3px 0;
+}
+
+.bbox-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: 2px solid;
+  border-radius: 2px;
+}
+
+.bbox-handle.nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.bbox-handle.ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.bbox-handle.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.bbox-handle.se { right: -6px; bottom: -6px; cursor: nwse-resize; }

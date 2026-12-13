@@ -50,6 +50,21 @@ export function Workspace({ definition, item, media, value, onChange, issues = [
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [issues]);
 
+  // Keys 1-9 pick the label for new regions of the first region control.
+  const firstRegionControl = definition.controls.find(isRegionControl);
+  useEffect(() => {
+    if (!onChange || !firstRegionControl) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const label = firstRegionControl.labels[Number(event.key) - 1];
+      if (/^[1-9]$/.test(event.key) && label) setActiveLabels((prev) => ({ ...prev, [firstRegionControl.name]: label }));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onChange, firstRegionControl]);
+
   const set = (name: string, next: unknown) => {
     if (!onChange) return;
     const copy = { ...value };
@@ -91,7 +106,7 @@ export function Workspace({ definition, item, media, value, onChange, issues = [
                   </Text>
                   {regionControl && onChange && (
                     <Group gap={6} data-testid={`labels-${regionControl.name}`}>
-                      {regionControl.labels.map((label) => {
+                      {regionControl.labels.map((label, i) => {
                         const active = regionEditing!.activeLabel === label;
                         return (
                           <Button
@@ -101,6 +116,7 @@ export function Workspace({ definition, item, media, value, onChange, issues = [
                             variant={active ? 'filled' : 'light'}
                             onClick={() => setActiveLabels((prev) => ({ ...prev, [regionControl.name]: label }))}
                             aria-pressed={active}
+                            title={i < 9 && regionControl === firstRegionControl ? `Press ${i + 1}` : undefined}
                           >
                             {label}
                           </Button>

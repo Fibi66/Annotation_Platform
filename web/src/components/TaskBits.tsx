@@ -10,7 +10,7 @@ export function Instructions({ text }: { text?: string }) {
       <Text size="xs" tt="uppercase" fw={700} c="dimmed" mb={4}>
         Instructions
       </Text>
-      <Spoiler maxHeight={66} showLabel="Show all" hideLabel="Show less">
+      <Spoiler maxHeight={61} showLabel="Show all" hideLabel="Show less">
         <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
           {text.trim()}
         </Text>
