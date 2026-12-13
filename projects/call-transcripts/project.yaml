@@ -1,0 +1,34 @@
+name: Call transcripts
+description: Mark who speaks when in short support calls.
+instructions: |
+  Play the call, then mark each speaker turn: pick the speaker (or press 1-2) and drag across the waveform
+  from where the turn starts to where it ends. Use one segment per turn and leave out the silence between turns.
+  Click a segment to select it, then drag its edges to fine-tune it, or drag its middle to move it. Delete removes it.
+  Space plays and pauses. Double-click a segment, or select it and press "Play segment", to hear just that part.
+data:
+  file: data/items.yaml
+members:
+  admin: [ada]
+  worker: [sam, lin]
+  reviewer: [wen]
+objects:
+  - name: topic
+    type: text
+    title: Call topic
+    value: $topic
+  - name: call
+    type: audio
+    title: Call recording
+    value: $audio
+controls:
+  - name: turns
+    type: segments
+    title: Speaker turns
+    target: call
+    labels: [caller, agent]
+    required: true
+review:
+  checklist:
+    - Every turn has a segment, and no segment covers two speakers
+    - Each segment has the right speaker
+    - Segments start and end within about half a second of the speech

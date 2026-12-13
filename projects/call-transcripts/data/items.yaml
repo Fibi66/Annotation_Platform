@@ -1,0 +1,25 @@
+# Made by scripts/make-audio.ts from dialogues.yaml (synthetic speech). Do not edit by hand.
+- id: call-01
+  audio: media/call-01.wav
+  topic: A parcel sent to an old address
+  seconds: 18.2
+- id: call-02
+  audio: media/call-02.wav
+  topic: Internet that drops every evening
+  seconds: 17.3
+- id: call-03
+  audio: media/call-03.wav
+  topic: A refund for a cancelled class
+  seconds: 17.6
+- id: call-04
+  audio: media/call-04.wav
+  topic: Moving an appointment
+  seconds: 16.1
+- id: call-05
+  audio: media/call-05.wav
+  topic: A locked account
+  seconds: 19.7
+- id: call-06
+  audio: media/call-06.wav
+  topic: Shoes that are too small
+  seconds: 17.9

@@ -1,0 +1,206 @@
+[
+  {
+    "id": "call-01",
+    "turns": [
+      {
+        "speaker": "caller",
+        "start": 0.4,
+        "end": 4.995,
+        "text": "Hi, I ordered a desk lamp last week, but it was shipped to my old address."
+      },
+      {
+        "speaker": "agent",
+        "start": 5.585,
+        "end": 8.723,
+        "text": "I'm sorry about that. Can you give me the order number?"
+      },
+      {
+        "speaker": "caller",
+        "start": 9.163,
+        "end": 11.427,
+        "text": "Sure, it's four seven two nine one."
+      },
+      {
+        "speaker": "agent",
+        "start": 11.747,
+        "end": 15.748,
+        "text": "Thanks. I can send it on to your new address before it is delivered."
+      },
+      {
+        "speaker": "caller",
+        "start": 16.108,
+        "end": 17.748,
+        "text": "Great, that would really help."
+      }
+    ]
+  },
+  {
+    "id": "call-02",
+    "turns": [
+      {
+        "speaker": "caller",
+        "start": 0.4,
+        "end": 3.098,
+        "text": "My internet keeps dropping every evening around eight."
+      },
+      {
+        "speaker": "agent",
+        "start": 3.418,
+        "end": 6.152,
+        "text": "Does the light on the router turn red when it happens?"
+      },
+      {
+        "speaker": "caller",
+        "start": 6.642,
+        "end": 9.571,
+        "text": "Yes, it blinks red for a minute and then comes back."
+      },
+      {
+        "speaker": "agent",
+        "start": 9.971,
+        "end": 14.473,
+        "text": "That points to a problem with the line. I'll book a technician for Thursday morning."
+      },
+      {
+        "speaker": "caller",
+        "start": 15.033,
+        "end": 16.836,
+        "text": "Thursday works. Thank you."
+      }
+    ]
+  },
+  {
+    "id": "call-03",
+    "turns": [
+      {
+        "speaker": "caller",
+        "start": 0.4,
+        "end": 4.962,
+        "text": "Hello, my yoga class on Saturday was cancelled. Can I get a refund?"
+      },
+      {
+        "speaker": "agent",
+        "start": 5.492,
+        "end": 10.487,
+        "text": "Of course. Would you like the money back on your card, or a credit for another class?"
+      },
+      {
+        "speaker": "caller",
+        "start": 10.957,
+        "end": 13.622,
+        "text": "A credit is fine. I'll book one next week."
+      },
+      {
+        "speaker": "agent",
+        "start": 13.962,
+        "end": 17.076,
+        "text": "Done. You will see the credit in your account within an hour."
+      }
+    ]
+  },
+  {
+    "id": "call-04",
+    "turns": [
+      {
+        "speaker": "caller",
+        "start": 0.4,
+        "end": 3.125,
+        "text": "Hi, I need to move my appointment on Monday."
+      },
+      {
+        "speaker": "agent",
+        "start": 3.565,
+        "end": 7.544,
+        "text": "No problem. We have Tuesday at ten, or Wednesday at three."
+      },
+      {
+        "speaker": "caller",
+        "start": 7.974,
+        "end": 9.624,
+        "text": "Wednesday at three, please."
+      },
+      {
+        "speaker": "agent",
+        "start": 10.074,
+        "end": 13.872,
+        "text": "You're booked for Wednesday at three. Please come ten minutes early."
+      },
+      {
+        "speaker": "caller",
+        "start": 14.202,
+        "end": 15.592,
+        "text": "Will do, thanks."
+      }
+    ]
+  },
+  {
+    "id": "call-05",
+    "turns": [
+      {
+        "speaker": "caller",
+        "start": 0.4,
+        "end": 3.222,
+        "text": "I can't log in. It says my account is locked."
+      },
+      {
+        "speaker": "agent",
+        "start": 3.532,
+        "end": 8.754,
+        "text": "That happens after five wrong passwords. I can send a reset link to your email."
+      },
+      {
+        "speaker": "caller",
+        "start": 9.104,
+        "end": 12.595,
+        "text": "Please do. Is it the address that ends in example dot com?"
+      },
+      {
+        "speaker": "agent",
+        "start": 13.025,
+        "end": 16.666,
+        "text": "Yes, that's the one. The link works for thirty minutes."
+      },
+      {
+        "speaker": "caller",
+        "start": 17.036,
+        "end": 19.173,
+        "text": "Got it, I can see the email now."
+      }
+    ]
+  },
+  {
+    "id": "call-06",
+    "turns": [
+      {
+        "speaker": "caller",
+        "start": 0.4,
+        "end": 2.787,
+        "text": "The running shoes I got are a size too small."
+      },
+      {
+        "speaker": "agent",
+        "start": 3.227,
+        "end": 7.247,
+        "text": "Sorry to hear that. Would you like to exchange them, or return them?"
+      },
+      {
+        "speaker": "caller",
+        "start": 7.677,
+        "end": 10.146,
+        "text": "Exchange them for a size nine, please."
+      },
+      {
+        "speaker": "agent",
+        "start": 10.596,
+        "end": 15.417,
+        "text": "I've sent you a free return label. The new pair ships as soon as we scan your parcel."
+      },
+      {
+        "speaker": "caller",
+        "start": 15.807,
+        "end": 17.354,
+        "text": "Perfect, thanks a lot."
+      }
+    ]
+  }
+]

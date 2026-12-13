@@ -1,0 +1,53 @@
+# Source of the synthetic calls. Run: npm run make-audio -- projects/call-transcripts
+# Each turn is [speaker, text]. Voices are macOS "say" voices.
+voices:
+  caller: Samantha
+  agent: Daniel
+calls:
+  - id: call-01
+    topic: A parcel sent to an old address
+    turns:
+      - [caller, "Hi, I ordered a desk lamp last week, but it was shipped to my old address."]
+      - [agent, "I'm sorry about that. Can you give me the order number?"]
+      - [caller, "Sure, it's four seven two nine one."]
+      - [agent, "Thanks. I can send it on to your new address before it is delivered."]
+      - [caller, "Great, that would really help."]
+  - id: call-02
+    topic: Internet that drops every evening
+    turns:
+      - [caller, "My internet keeps dropping every evening around eight."]
+      - [agent, "Does the light on the router turn red when it happens?"]
+      - [caller, "Yes, it blinks red for a minute and then comes back."]
+      - [agent, "That points to a problem with the line. I'll book a technician for Thursday morning."]
+      - [caller, "Thursday works. Thank you."]
+  - id: call-03
+    topic: A refund for a cancelled class
+    turns:
+      - [caller, "Hello, my yoga class on Saturday was cancelled. Can I get a refund?"]
+      - [agent, "Of course. Would you like the money back on your card, or a credit for another class?"]
+      - [caller, "A credit is fine. I'll book one next week."]
+      - [agent, "Done. You will see the credit in your account within an hour."]
+  - id: call-04
+    topic: Moving an appointment
+    turns:
+      - [caller, "Hi, I need to move my appointment on Monday."]
+      - [agent, "No problem. We have Tuesday at ten, or Wednesday at three."]
+      - [caller, "Wednesday at three, please."]
+      - [agent, "You're booked for Wednesday at three. Please come ten minutes early."]
+      - [caller, "Will do, thanks."]
+  - id: call-05
+    topic: A locked account
+    turns:
+      - [caller, "I can't log in. It says my account is locked."]
+      - [agent, "That happens after five wrong passwords. I can send a reset link to your email."]
+      - [caller, "Please do. Is it the address that ends in example dot com?"]
+      - [agent, "Yes, that's the one. The link works for thirty minutes."]
+      - [caller, "Got it, I can see the email now."]
+  - id: call-06
+    topic: Shoes that are too small
+    turns:
+      - [caller, "The running shoes I got are a size too small."]
+      - [agent, "Sorry to hear that. Would you like to exchange them, or return them?"]
+      - [caller, "Exchange them for a size nine, please."]
+      - [agent, "I've sent you a free return label. The new pair ships as soon as we scan your parcel."]
+      - [caller, "Perfect, thanks a lot."]
