@@ -24,8 +24,6 @@ code changes (see [How each project was made](#how-each-project-was-made)). The 
 on one page in [docs/one-pager.md](docs/one-pager.md): architecture, mechanism, trade-offs, what's
 next, what was cut and the assumptions.
 
-![A worker fixing a returned audio task](docs/screenshots/audio-worker.png)
-
 ## Run it
 
 You need Node.js 22.22 or newer (24 LTS recommended) and npm.
@@ -352,7 +350,11 @@ The portal shows Sam's role and what is waiting in each of Sam's projects:
 
 ![Portal](docs/screenshots/portal.png)
 
-A worker sees a returned photo with the reviewer's comment and the boxes from the last round:
+A worker fixing a returned call sees the reviewer's comment and the speaker turns from the last round:
+
+![A worker fixing a returned audio task](docs/screenshots/audio-worker.png)
+
+A returned photo shows the comment and the boxes from the last round in the same way:
 
 ![Image task returned to the worker](docs/screenshots/image-worker.png)
 
