@@ -46,8 +46,9 @@ The portal lists your projects, your role in each one and what is waiting for yo
 1. Sign in as **Ada** (admin) and open *Call transcripts*. Click **Import**, then **Create tasks**.
    On the **Tasks** tab, tick a few tasks and assign them to Sam.
 2. Switch user to **Sam** (worker) and click **Start the next task**. For each turn, pick *caller* or
-   *agent* (or press 1 or 2), drag across the waveform from where the turn starts to where it ends,
-   and type what was said. Then **Submit**.
+   *agent* (or press 1 or 2). Click the waveform where the turn starts and press **Mark start** (or `[`),
+   then click where it ends and press **Mark end** (or `]`). Dragging across the waveform works too.
+   Type what was said. Then **Submit**.
 3. Switch to **Wen** (reviewer) and open the next task in the queue. Tick the checklist items the
    answer gets right, write a comment and click **Return to worker**.
 4. Back as Sam, the task is first in the list (**Fix the next returned task**). It opens with Wen's
@@ -261,15 +262,17 @@ image, so they stay on their object at any window size. Reviewers see the same b
 
 **Call transcripts (audio).** The engine commit
 [`2c5d9f3`](https://github.com/Fibi66/abaka_takehome/commit/2c5d9f3) added audio objects: a waveform
-with a timeline, drawing segments, zoom, playback speed, and Space to play or pause. In the project
+with a timeline, drawing segments, zoom, playback speed, and Space to play or pause. A later engine
+change added **Mark start** and **Mark end** (or `[` and `]`): they mark a segment at the play cursor,
+so nobody has to drag, and turns can be marked while the call plays. In the project
 commit [`f8bbcc5`](https://github.com/Fibi66/abaka_takehome/commit/f8bbcc5), `dialogues.yaml` holds
 six short scripted calls. `npm run make-audio -- projects/call-transcripts` turned them into speech
 with two macOS voices and wrote the WAV files, `data/items.yaml` and `data/answer-key.json` (where
 each turn really starts and ends). Later, [`e054ecc`](https://github.com/Fibi66/abaka_takehome/commit/e054ecc)
 added a transcript for every turn by adding one `perRegion` text control to `project.yaml`. No code
 changed. The answer key makes it possible to check work against the real turns: `npm run e2e`
-draws the turns of one call with the mouse and checks that each lands within 0.05 seconds of the
-real one (in practice within 0.01).
+marks the turns of one call with the mouse, some by dragging and some with Mark start and Mark end,
+and checks that each lands within 0.05 seconds of the real one (in practice within 0.01).
 
 **LLM answer rating (text), YAML only.**
 [`eba3db8`](https://github.com/Fibi66/abaka_takehome/commit/eba3db8) changes two files:

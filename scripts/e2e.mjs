@@ -3,8 +3,9 @@
 // admin imports the items, creates tasks and assigns two of them. Then one task
 // goes through submit, return with a comment, fix and pass, done by that
 // project's own worker and reviewer. Along the way it checks that boxes stay on
-// the photo at three window widths, that a returned audio task keeps every
-// segment and its transcript, and that no page logs an error.
+// the photo at three window widths, that audio segments can be marked by
+// dragging or with Mark start and Mark end (buttons or keys), that a returned
+// audio task keeps every segment and its transcript, and that no page logs an error.
 // Prints every check and exits with 1 if any fails. Needs Google Chrome.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -209,6 +210,22 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
       await page.mouse.move(x(to), y, { steps: 5 });
       await page.mouse.up();
     }
+    // Without dragging: click where the turn starts, press Mark start (or [), click where it ends, press Mark end (or ]).
+    async function mark(from, to, keys) {
+      const b = await page.locator('[data-testid=waveform-call] [part~=wrapper]').boundingBox();
+      const x = (t) => b.x + (b.width * t) / seconds;
+      const y = b.y + b.height / 2;
+      await page.mouse.click(x(from), y);
+      if (keys) await page.keyboard.press('[');
+      else await page.getByTestId('mark-start').click();
+      if (!keys) {
+        const line = page.locator('[data-testid=waveform-call] [data-testid=marked-start]');
+        check(await line.waitFor({ timeout: 2000 }).then(() => true, () => false), 'Mark start shows a line where the segment will start');
+      }
+      await page.mouse.click(x(to), y);
+      if (keys) await page.keyboard.press(']');
+      else await page.getByTestId('mark-end').click();
+    }
 
     await login('sam');
     await openNext(P, id, 'Start the next task');
@@ -216,7 +233,10 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     const misheard = "Sure, it's four seven two nine.";
     for (const [i, turn] of key.turns.entries()) {
       await page.getByTestId('labels-turns').getByRole('button', { name: turn.speaker, exact: true }).click();
-      await drag(turn.start, turn.end);
+      if (i === 1 || i === 3) {
+        await mark(turn.start, turn.end, i === 3);
+        check((await segmentRows()) === i + 1, i === 1 ? 'Mark start and Mark end add a segment without dragging' : 'the [ and ] keys add a segment too');
+      } else await drag(turn.start, turn.end);
       await pause(150);
       await page.getByTestId('control-transcript').fill(i === 2 ? misheard : turn.text);
     }
@@ -229,7 +249,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     const turns1 = d.rounds[0].result.turns;
     const gap = Math.max(...turns1.flatMap((t, i) => [Math.abs(t.start - key.turns[i].start), Math.abs(t.end - key.turns[i].end)]));
     check(turns1.length === key.turns.length && turns1.every((t, i) => t.label === key.turns[i].speaker), `Sam submitted ${turns1.length} turns with the right speakers`);
-    check(gap < 0.05, `segments drawn with the mouse are within ${gap.toFixed(3)}s of the real turns`);
+    check(gap < 0.05, `segments marked with the mouse are within ${gap.toFixed(3)}s of the real turns`);
 
     await login('wen');
     await openReview(P, id);

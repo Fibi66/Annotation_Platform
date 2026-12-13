@@ -1,8 +1,9 @@
 name: Call transcripts
 description: Mark who speaks when in short support calls, and write down what they said.
 instructions: |
-  Play the call, then mark each speaker turn: pick the speaker (or press 1-2) and drag across the waveform
-  from where the turn starts to where it ends. Use one segment per turn and leave out the silence between turns.
+  Play the call, then mark each speaker turn. Pick the speaker (or press 1-2), click the waveform where the turn
+  starts (or pause there) and press "Mark start" or [, then click where it ends and press "Mark end" or ].
+  Dragging across the waveform works too. Use one segment per turn and leave out the silence between turns.
   With a segment selected, type exactly what was said in it, word for word. Write numbers the way they are spoken.
   Click a segment to select it, then drag its edges to fine-tune it, or drag its middle to move it. Delete removes it.
   Space plays and pauses. Double-click a segment, or select it and press "Play segment", to hear just that part.

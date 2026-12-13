@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Loader, SegmentedControl, Slider, Text } from '@mantine/core';
+import { Alert, Button, Group, Kbd, Loader, SegmentedControl, Slider, Text } from '@mantine/core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import HoverPlugin from 'wavesurfer.js/dist/plugins/hover.esm.js';
@@ -9,9 +9,12 @@ import { formatSeconds, labelColor, newRegionId } from '../regions';
 import type { MediaObjectProps } from './ObjectView';
 
 type Regions = ReturnType<typeof RegionsPlugin.create>;
+type Segment = { id: string; label: string; start: number; end: number };
 
 /** Segments shorter than this (seconds) count as a click, not a segment. */
 const MIN_LENGTH = 0.1;
+/** The id of the line that shows a marked start. It is never part of the answer. */
+const MARK = 'marked-start';
 const SPEEDS = ['0.75', '1', '1.5'];
 const round = (n: number) => Math.round(n * 100) / 100;
 const typing = (target: EventTarget | null) =>
@@ -48,11 +51,14 @@ function tag(text: string, color: string): HTMLElement {
 
 /**
  * An audio clip with its waveform, and the segments of its segments control on
- * top. Dragging across empty waveform marks a new segment with the active
- * label; a click selects a segment (and moves the play cursor). The selected
- * segment can be moved, and resized by its edges; Delete removes it and Escape
- * clears the selection. Space plays and pauses. Times are seconds with two
- * decimals, kept inside the clip; the server does not know the clip length.
+ * top. A new segment gets the active label. To mark one without dragging, put
+ * the cursor where it starts (click the waveform, or pause there) and press
+ * "Mark start" or [, then put the cursor where it ends and press "Mark end" or ].
+ * Dragging across empty waveform marks one too. A click selects a segment (and
+ * moves the play cursor). The selected segment can be moved, and resized by its
+ * edges; Delete removes it, and Escape clears the selection and a marked start.
+ * Space plays and pauses. Times are seconds with two decimals, kept inside the
+ * clip; the server does not know the clip length.
  */
 export function AudioObject({ object, media, regions: editing }: MediaObjectProps) {
   const container = useRef<HTMLDivElement>(null);
@@ -66,6 +72,11 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
   const shapeClicked = useRef(false);
   // Where the last press on the waveform started and ended, in seconds (see region-created).
   const press = useRef<{ from: number; to: number } | null>(null);
+  // The start marked with "Mark start", in seconds. The ref copy is for handlers registered once.
+  const [markedStart, setMarkedStart] = useState<number | null>(null);
+  const marked = useRef<number | null>(null);
+  // What "Mark start" and "Mark end" do; set up with the player.
+  const marking = useRef<{ start: () => void; end: () => void } | null>(null);
   const [me] = useState(() => Symbol(object.name));
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -98,6 +109,11 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
     setFailed(null);
     setTime(0);
     setPlaying(false);
+    const setMark = (seconds: number | null) => {
+      marked.current = seconds;
+      setMarkedStart(seconds);
+    };
+    setMark(null);
 
     ws.on('ready', (seconds) => {
       setDuration(seconds);
@@ -107,40 +123,61 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
     ws.on('play', () => setPlaying(true));
     ws.on('pause', () => setPlaying(false));
     ws.on('error', (error) => setFailed(error.message || String(error)));
+
+    /** A new segment between two times (in either order) with the active label, or null if it is too short. */
+    const segment = (from: number, to: number): Segment | null => {
+      const e = latest.current;
+      const last = Math.floor(ws.getDuration() * 100) / 100;
+      const start = round(Math.min(from, to));
+      const end = Math.min(round(Math.max(from, to)), last);
+      if (!e?.onChange || end - start < MIN_LENGTH) return null;
+      return { id: newRegionId(e.regions), label: e.activeLabel, start, end };
+    };
+    /** Add a new segment to the answer, in time order so the list reads like the call, and select it. */
+    const keep = (added: Segment) => {
+      const e = latest.current!;
+      e.onChange!([...e.regions, added].sort((a, b) => Number(a.start) - Number(b.start)));
+      e.onSelect(added.id);
+    };
+    marking.current = {
+      start: () => {
+        if (latest.current?.onChange) setMark(round(ws.getCurrentTime()));
+      },
+      end: () => {
+        const added = marked.current === null ? null : segment(marked.current, ws.getCurrentTime());
+        if (!added) return;
+        setMark(null);
+        keep(added);
+      },
+    };
+
     // A click on the waveform moves the cursor there; outside a segment it also clears the selection.
     ws.on('click', () => {
       if (!shapeClicked.current) latest.current?.onSelect(null);
       shapeClicked.current = false;
     });
     shapes.on('region-clicked', (shape) => {
+      if (shape.id === MARK) return;
       shapeClicked.current = true;
       latest.current?.onSelect(shape.id);
     });
     shapes.on('region-double-clicked', (shape) => shape.play(true));
     shapes.on('region-created', (shape) => {
-      if (syncing.current) return;
+      if (syncing.current || shape.id === MARK) return;
       // The user dragged out a new segment: keep it if it is long enough, under our own id.
       // The plugin starts a dragged segment a few pixels wide, so take its ends from the pointer instead.
-      const e = latest.current;
       const p = press.current;
-      const last = Math.floor(ws.getDuration() * 100) / 100;
-      const start = round(p ? Math.min(p.from, p.to) : shape.start);
-      const end = Math.min(round(p ? Math.max(p.from, p.to) : shape.end), last);
-      if (!e?.onChange || end - start < MIN_LENGTH) {
+      const added = segment(p ? p.from : shape.start, p ? p.to : shape.end);
+      if (!added) {
         shape.remove();
         return;
       }
-      const id = newRegionId(e.regions);
-      shape.setOptions({ id, start, end });
-      const next = [...e.regions, { id, label: e.activeLabel, start, end }];
-      // In time order, so the list reads like the call.
-      next.sort((a, b) => Number(a.start) - Number(b.start));
-      e.onChange(next);
-      e.onSelect(id);
+      shape.setOptions({ id: added.id, start: added.start, end: added.end });
+      keep(added);
     });
     shapes.on('region-updated', (shape) => {
       const e = latest.current;
-      if (!e?.onChange) return;
+      if (!e?.onChange || shape.id === MARK) return;
       const start = round(shape.start);
       const end = Math.min(round(shape.end), Math.floor(ws.getDuration() * 100) / 100);
       e.onChange(e.regions.map((r) => (r.id === shape.id ? { ...r, start, end } : r)));
@@ -164,6 +201,7 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
     return () => {
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('pointerup', up, true);
+      marking.current = null;
       player.current = null;
       ws.destroy();
     };
@@ -177,7 +215,7 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
   useEffect(() => {
     const p = player.current;
     if (!p || !ready) return;
-    const shown = new Map(p.shapes.getRegions().map((shape) => [shape.id, shape]));
+    const shown = new Map(p.shapes.getRegions().filter((shape) => shape.id !== MARK).map((shape) => [shape.id, shape]));
     const invalid = new Set(invalidKey.split(' '));
     syncing.current = true;
     try {
@@ -220,6 +258,19 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
     return p.shapes.enableDragSelection({ color: `${activeColor}40` });
   }, [ready, activeColor]);
 
+  // A marked start shows as a line on the waveform until "Mark end" or Escape.
+  useEffect(() => {
+    const p = player.current;
+    if (!p || !ready || markedStart === null) return;
+    const color = activeColor ?? '#495057';
+    const line = p.shapes.addRegion({ id: MARK, start: markedStart, color, drag: false, resize: false, content: tag('start', color) });
+    if (line.element) {
+      line.element.style.pointerEvents = 'none';
+      line.element.dataset.testid = 'marked-start';
+    }
+    return () => line.remove();
+  }, [ready, markedStart, activeColor]);
+
   // Zoom is a multiple of the width that fits the whole clip.
   const zoomed = useRef(false);
   useEffect(() => {
@@ -241,6 +292,18 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
         event.preventDefault();
         void player.current?.ws.playPause();
         return;
+      }
+      // [ and ] mark where a new segment starts and ends, at the cursor.
+      if ((event.key === '[' || event.key === ']') && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        if (!latest.current?.onChange) return;
+        event.preventDefault();
+        if (event.key === '[') marking.current?.start();
+        else marking.current?.end();
+        return;
+      }
+      if (event.key === 'Escape' && marked.current !== null) {
+        marked.current = null;
+        setMarkedStart(null);
       }
       const e = latest.current;
       if (!e?.selectedId) return;
@@ -296,6 +359,34 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
           >
             {playing ? '❚❚ Pause' : '▶ Play'}
           </Button>
+          {editable && (
+            <>
+              <Button
+                size="compact-sm"
+                variant="default"
+                onClick={() => marking.current?.start()}
+                onMouseDown={(event) => event.preventDefault()}
+                disabled={!ready}
+                rightSection={<Kbd size="xs">[</Kbd>}
+                title="Mark where a new segment starts, at the cursor"
+                data-testid="mark-start"
+              >
+                Mark start
+              </Button>
+              <Button
+                size="compact-sm"
+                variant={markedStart === null ? 'default' : 'light'}
+                onClick={() => marking.current?.end()}
+                onMouseDown={(event) => event.preventDefault()}
+                disabled={!ready || markedStart === null}
+                rightSection={<Kbd size="xs">]</Kbd>}
+                title="Mark where it ends, at the cursor, and add the segment"
+                data-testid="mark-end"
+              >
+                Mark end
+              </Button>
+            </>
+          )}
           <Button
             size="compact-sm"
             variant="light"
