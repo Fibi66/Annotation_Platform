@@ -18,14 +18,18 @@ export function formatSeconds(seconds: number): string {
 
 const num = (value: unknown) => (typeof value === 'number' ? value : NaN);
 
-/** The page side of each region kind: how to add one and how to describe it in the list. */
+/**
+ * The page side of each region kind: how to add the first one (shown while
+ * there is none) and what to say about one in the list. A box needs no words:
+ * its number is on the image.
+ */
 export const regionKindViews: Record<RegionControlDef['type'], { hint: string; describe: (region: Region) => string }> = {
   bbox: {
-    hint: 'Pick a label, then drag on the image to draw a box.',
-    describe: (r) => `x ${num(r.x).toFixed(1)}%, y ${num(r.y).toFixed(1)}%, ${num(r.width).toFixed(1)} × ${num(r.height).toFixed(1)}%`,
+    hint: 'Drag on the image to draw a box',
+    describe: () => '',
   },
   segments: {
-    hint: 'Pick a label. Click where the segment starts and press Mark start, then click where it ends and press Mark end. Or drag across the waveform.',
+    hint: 'Drag across the waveform, or use Mark start and Mark end',
     describe: (r) => `${formatSeconds(num(r.start))} – ${formatSeconds(num(r.end))}`,
   },
 };

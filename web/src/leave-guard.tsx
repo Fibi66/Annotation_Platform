@@ -11,7 +11,7 @@ const LeaveGuardContext = createContext<LeaveGuard | null>(null);
 
 /**
  * Asks before leaving a page with edits that are not submitted: on links, on
- * switching user or signing out, and on closing or reloading the tab. One guard
+ * signing out, and on closing or reloading the tab. One guard
  * serves the whole app because the router allows a single blocker at a time.
  */
 export function LeaveGuardProvider({ children }: { children: ReactNode }) {
@@ -90,7 +90,7 @@ export function useLeaveGuard(dirty: boolean): { release: () => void } {
   return { release };
 }
 
-/** For leaving without a link (switching user, signing out): resolves false if the user chose to stay. */
+/** For leaving without a link (signing out): resolves false if the user chose to stay. */
 export function useConfirmLeave(): () => Promise<boolean> {
   const guard = useContext(LeaveGuardContext);
   return guard?.confirmLeave ?? (() => Promise.resolve(true));

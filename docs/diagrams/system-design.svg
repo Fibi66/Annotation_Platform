@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="850" viewBox="0 0 880 850" role="img" aria-labelledby="t d">
-<title id="t">Annotation Platform Builder: system design</title>
+<title id="t">Markframe: system design</title>
 <desc id="d">The browser pages call one Node.js process over a JSON API. Every request passes an access check, then the workflow engine, which writes to one SQLite file. Project folders hold the YAML definitions and media. Numbered steps follow one task from setup to review.</desc>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#59636e"/></marker><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
 <rect id="canvas" x="0.5" y="0.5" width="879" height="849" rx="12" fill="#ffffff" stroke="#d1d9e0"/>
-<text x="24" y="36" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Annotation Platform Builder: system design</text>
+<text x="24" y="36" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328" text-anchor="start" data-box="canvas">Markframe: system design</text>
 <text x="24" y="56" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start" data-box="canvas">One Node.js process and one SQLite file. The numbers follow one task from setup to review.</text>
 <rect id="b0" x="16" y="74" width="252" height="470" rx="12" fill="#f3f8ff" stroke="#0969da" stroke-width="1"/>
 <rect id="b1" x="300" y="74" width="326" height="470" rx="12" fill="#f6f8fa" stroke="#818b98" stroke-width="1"/>
@@ -15,13 +15,13 @@
 <text x="672" y="98" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#116329" text-anchor="start" data-box="b2">Storage</text>
 <text x="672" y="116" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b2">SQLite + project folders</text>
 <rect id="b3" x="28" y="130" width="228" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
-<text x="38" y="149" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b3">Login and portal</text>
+<text x="38" y="149" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b3">Sign-in and home</text>
 <text x="38" y="166" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b3">my projects and my role in each</text>
 <circle cx="242" cy="145" r="9" fill="#1f2328"/>
 <text x="242" y="149" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">1</text>
 <rect id="b4" x="28" y="186" width="228" height="46" rx="8" fill="#ffffff" stroke="#d1d9e0" stroke-width="1"/>
 <text x="38" y="205" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="start" data-box="b4">Admin view</text>
-<text x="38" y="222" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b4">import, assign, follow progress</text>
+<text x="38" y="222" xml:space="preserve" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#59636e" text-anchor="start" data-box="b4">set up, follow progress, new project</text>
 <circle cx="220" cy="201" r="9" fill="#1f2328"/>
 <text x="220" y="205" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle" data-box="canvas">2</text>
 <circle cx="242" cy="201" r="9" fill="#1f2328"/>

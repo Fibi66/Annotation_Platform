@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { FileIssue, User } from '../../shared/api';
+import type { FileIssue } from '../../shared/api';
 import { definitionErrors } from '../../shared/definition/schema';
-import { UsersFileSchema } from '../../shared/definition/users';
+import { UsersFileSchema, type Account } from '../../shared/definition/users';
 import { YamlFile } from './yaml';
 
 /** users.yaml is shared by every project, so any problem in it stops the program. */
@@ -14,8 +14,11 @@ export class UsersFileError extends Error {
   }
 }
 
-/** Read and check users.yaml. `displayPath` is the path printed in messages. */
-export function loadUsers(file: string, displayPath = path.relative(process.cwd(), file)): User[] {
+/**
+ * Read and check users.yaml. `displayPath` is the path printed in messages.
+ * The accounts include password hashes: keep them on the server.
+ */
+export function loadUsers(file: string, displayPath = path.relative(process.cwd(), file)): Account[] {
   let text: string;
   try {
     text = readFileSync(file, 'utf8');

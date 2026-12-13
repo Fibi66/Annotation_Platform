@@ -6,4 +6,6 @@ export interface AppContext {
   db: Db;
   registry: Registry;
   now: () => number;
+  /** Signs session cookies. At least 32 random bytes. */
+  secret: Buffer;
 }

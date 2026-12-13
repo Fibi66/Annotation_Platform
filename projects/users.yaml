@@ -1,9 +1,34 @@
 # Everyone who can sign in. Shared by all projects; each project lists its own
 # members and their roles in its project.yaml.
+#
+# Sign in with the email and password. `password` holds a scrypt hash, never
+# the password itself: set or change it with `npm run set-password -- <email>`,
+# then restart the server. A user without a password cannot sign in yet.
+#
+# Demo accounts: every sample user below has the password label-demo-2026
+# (also listed in the README under "Demo accounts").
 users:
-  - { id: ada, name: Ada Park }
-  - { id: sam, name: Sam Rivera }
-  - { id: wen, name: Wen Li }
-  - { id: lin, name: Lin Chen }
-  - { id: kai, name: Kai Novak }
-  - { id: mia, name: Mia Torres }
+  - id: ada
+    name: Ada Park
+    email: ada@example.com
+    password: $scrypt$ln=15,r=8,p=1$B2vneFqNmG2yfDrBHGK1eQ$_FZjTGFi-aNKSJD9Gs_ZgjDWLlMOWQ5SRmT-HQPLl0U
+  - id: sam
+    name: Sam Rivera
+    email: sam@example.com
+    password: $scrypt$ln=15,r=8,p=1$6hxfKjGA5UCfuLQ5m0WJQQ$jXOJ-3-0FvDM904DglDMLjQgFQkTYDAM54St_w7bU1o
+  - id: wen
+    name: Wen Li
+    email: wen@example.com
+    password: $scrypt$ln=15,r=8,p=1$jaiQRTVFRkvmQ1thCyHdUA$25wV5UYccAKwICHL7PbVYarfEC5J9UtM3phPa8Sm9NM
+  - id: lin
+    name: Lin Chen
+    email: lin@example.com
+    password: $scrypt$ln=15,r=8,p=1$mjJZsFw5wAt5tCmK86aqkg$4s4vn8ZKBaf5X2sKHd55aP7eNEAZZ0KLCC6QalYE4uI
+  - id: kai
+    name: Kai Novak
+    email: kai@example.com
+    password: $scrypt$ln=15,r=8,p=1$Rg8n07KHCW2DC1jprqjgrw$cF2b8HiuVBhLfThcpevxlRZqnA8HYWrOdjBo_-sHiTU
+  - id: mia
+    name: Mia Torres
+    email: mia@example.com
+    password: $scrypt$ln=15,r=8,p=1$LbbIVJwF7snqQPCqze87Jg$ZlW2KHOBDE7z8uo3f9lqn0TDQ8KuUlfeCgzql7Wjms4

@@ -1,5 +1,6 @@
 // `npm run check`: check users.yaml, every project definition and every data
-// file with the same code the server uses. Writes nothing. Exits 1 on any problem.
+// file with the same code the server uses: the projects in projects/ and the ones
+// made in the app (storage/projects/). Writes nothing. Exits 1 on any problem.
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
@@ -7,11 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { formatFileIssue } from '../shared/api';
 import { readDataFile } from './projects/items';
 import { loadProject } from './projects/loader';
-import { displayPath, freezeCheck, listProjectFolders } from './projects/registry';
+import { createdLabel, displayPath, freezeCheck, listProjectFolders } from './projects/registry';
 import { loadUsers, UsersFileError } from './projects/users';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const projectsDir = path.join(root, 'projects');
+const createdDir = process.env.NEW_PROJECTS_DIR ? path.resolve(process.env.NEW_PROJECTS_DIR) : path.join(root, 'storage', 'projects');
+const sources = [{ dir: projectsDir, label: path.basename(projectsDir) }];
+if (existsSync(createdDir)) sources.push({ dir: createdDir, label: createdLabel(createdDir) });
 
 let userIds: Set<string>;
 try {
@@ -35,40 +39,50 @@ try {
 }
 
 let problems = 0;
-for (const id of listProjectFolders(projectsDir)) {
-  const { project, issues } = loadProject(path.join(projectsDir, id), displayPath(projectsDir, id, 'project.yaml'), userIds);
+const seen = new Set<string>();
+for (const { dir, label } of sources) for (const id of listProjectFolders(dir)) checkProject(dir, label, id);
+db?.close();
+
+function checkProject(dir: string, label: string, id: string) {
+  if (seen.has(id)) {
+    problems += 1;
+    console.log(`${id.padEnd(17)} 1 problem`);
+    console.log(`  ${label}/${id}/project.yaml: another project already has the id "${id}"`);
+    return;
+  }
+  seen.add(id);
+  const { project, issues } = loadProject(path.join(dir, id), `${label}/${id}/project.yaml`, userIds);
   if (!project) {
     problems += issues.length;
     console.log(`${id.padEnd(17)} ${issues.length} problem${issues.length === 1 ? '' : 's'}`);
     for (const issue of issues) console.log(`  ${formatFileIssue(issue)}`);
-    continue;
+    return;
   }
   const frozen = db ? safeFreezeCheck(db, project) : null;
   if (frozen) {
     problems += 1;
     console.log(`${id.padEnd(17)} 1 problem`);
     console.log(`  ${formatFileIssue(frozen)}`);
-    continue;
+    return;
   }
 
   // Dry run of the import checks: nothing is written.
   const data = readDataFile(project);
-  const dataFile = `projects/${id}/${project.definition.data.file}`;
+  const dataFile = `${label}/${id}/${project.definition.data.file}`;
   if (data.fileError) {
     problems += 1;
     console.log(`${id.padEnd(17)} 1 problem`);
     console.log(`  ${dataFile}: ${data.fileError}`);
-    continue;
+    return;
   }
   if (data.problems.length) {
     problems += data.problems.length;
     console.log(`${id.padEnd(17)} ${data.problems.length} item${data.problems.length === 1 ? '' : 's'} cannot be imported`);
     for (const p of data.problems) console.log(`  ${dataFile} item ${p.index}${p.id ? ` (id "${p.id}")` : ''}: ${p.reason}`);
-    continue;
+    return;
   }
   console.log(`${id.padEnd(17)} OK (${data.entries.length} items, definition version ${project.version})`);
 }
-db?.close();
 
 function safeFreezeCheck(database: DatabaseSync, project: Parameters<typeof freezeCheck>[1]) {
   try {

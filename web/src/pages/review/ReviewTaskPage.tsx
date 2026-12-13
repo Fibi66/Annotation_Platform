@@ -1,20 +1,22 @@
-import { Alert, Anchor, Button, Checkbox, Divider, Group, Stack, Text, Textarea } from '@mantine/core';
+import { Button, Checkbox, Group, Stack, Textarea, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import { IconGitCompare, IconInbox, IconRefresh } from '@tabler/icons-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import type { Annotation, Region } from '../../../../shared/annotation/schema';
 import type { Decision, Issue, ReviewResponse, TaskDetail } from '../../../../shared/api';
 import { isRegionControl, type RegionControlDef } from '../../../../shared/controls';
 import type { ProjectDefinition } from '../../../../shared/definition/schema';
 import { api, ApiError } from '../../api';
-import { RoundHistory } from '../../components/History';
 import { TaskLoader } from '../../components/TaskLoader';
-import { Instructions, ReviewNote, TaskHeading } from '../../components/TaskBits';
+import { AnswerHead, Guidelines, Notice, ReviewNote, roundFact, TaskHeader } from '../../components/TaskBits';
+import { EmptyState } from '../../components/ui';
 import { useLeaveGuard } from '../../leave-guard';
 import { RoleGate, useProject } from '../../project';
 import { regionNouns } from '../../regions';
 import { sameJson } from '../../util';
 import { errorAt } from '../../workspace/issues';
+import { OptionalTag, Step, Steps, type StepState } from '../../workspace/Steps';
 import { Workspace } from '../../workspace/Workspace';
 
 /** "2", "2 and 3", "2, 3 and 5" */
@@ -57,10 +59,9 @@ function changedControls(definition: ProjectDefinition, before: Annotation, afte
 /** Review one submitted round: tick the checklist, then pass it or return it with a comment. */
 export function ReviewTaskPage() {
   const { project } = useProject();
-  const back = `/p/${project.id}/review`;
   return (
     <RoleGate role="reviewer">
-      <TaskLoader backTo={back} backLabel="Back to the review queue">
+      <TaskLoader backTo={`/p/${project.id}/review`} backLabel="To review">
         {(detail, reload, key) => <ReviewEditor key={key} detail={detail} onReload={reload} />}
       </TaskLoader>
     </RoleGate>
@@ -72,28 +73,28 @@ function ReviewEditor({ detail, onReload }: { detail: TaskDetail; onReload: () =
   const definition = project.definition;
   const navigate = useNavigate();
   const { task, rounds } = detail;
-  const last = rounds.at(-1)!;
+  const last = rounds.at(-1);
   const previous = rounds.at(-2);
-  const [shown, setShown] = useState(last.round);
-  const canReview = task.status === 'submitted' && shown === last.round;
+  const [shown, setShown] = useState(last?.round ?? 0);
+  const canReview = task.status === 'submitted' && last !== undefined;
   const checklist = definition.review.checklist;
   const [checked, setChecked] = useState<number[]>([]);
   const [comment, setComment] = useState('');
   const [issues, setIssues] = useState<Issue[]>([]);
   const [conflict, setConflict] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState<Decision | null>(null);
-  const guard = useLeaveGuard(task.status === 'submitted' && (checked.length > 0 || comment.trim() !== ''));
-  const changed = previous ? changedControls(definition, previous.result, last.result) : null;
+  const guard = useLeaveGuard(canReview && (checked.length > 0 || comment.trim() !== ''));
+  const worker = task.workerName?.split(' ')[0] ?? 'the worker';
+  const allChecked = checked.length === checklist.length;
+  const written = comment.trim() !== '';
 
   const send = async (decision: Decision) => {
-    const local: Issue[] = [];
-    if (decision === 'pass' && checked.length < checklist.length) {
-      local.push({ path: ['checked'], message: 'To pass, tick every checklist item. Otherwise return the task with a comment.' });
+    if (!last) return;
+    if (decision === 'fail' && !written) {
+      setIssues([{ path: ['comment'], message: `Say what ${worker} should fix` }]);
+      return;
     }
-    if (decision === 'fail' && !comment.trim()) local.push({ path: ['comment'], message: 'Say what the worker should fix' });
-    setIssues(local);
-    if (local.length) return;
-
+    setIssues([]);
     setBusy(decision);
     try {
       const res = await api<ReviewResponse>(`/api/projects/${project.id}/review/tasks/${task.id}`, {
@@ -102,7 +103,7 @@ function ReviewEditor({ detail, onReload }: { detail: TaskDetail; onReload: () =
       guard.release();
       notifications.show({
         color: decision === 'pass' ? 'green' : 'orange',
-        message: `Task #${task.id} ${decision === 'pass' ? 'passed' : `returned to ${task.workerName}`}.${res.next ? ' Here is the next one.' : ' Nothing else is waiting.'}`,
+        message: `Task #${task.id} ${decision === 'pass' ? 'passed' : `returned to ${worker}`}.${res.next ? '' : ' Nothing else to review.'}`,
       });
       navigate(res.next ? `/p/${project.id}/review/tasks/${res.next}` : `/p/${project.id}/review`);
     } catch (err) {
@@ -114,88 +115,142 @@ function ReviewEditor({ detail, onReload }: { detail: TaskDetail; onReload: () =
     }
   };
 
-  const form = canReview ? (
-    <Stack gap="sm" data-testid="review-form">
-      <Divider label="Your review" labelPosition="left" />
-      <Checkbox.Group
-        label="Checklist"
-        description="Tick each item this answer gets right."
-        value={checked.map(String)}
-        onChange={(values) => {
-          setChecked(values.map(Number).sort((a, b) => a - b));
-          setIssues((prev) => prev.filter((i) => i.path[0] !== 'checked'));
-        }}
-        error={errorAt(issues, ['checked'])}
-      >
-        <Stack gap={6} mt={6}>
-          {checklist.map((item, i) => (
-            <Checkbox key={item} value={String(i)} label={item} data-testid={`check-${i}`} />
-          ))}
-        </Stack>
-      </Checkbox.Group>
-      <Textarea
-        label="Comment for the worker"
-        description="Needed to return the task."
-        autosize
-        minRows={2}
-        maxRows={8}
-        value={comment}
-        onChange={(event) => {
-          setComment(event.currentTarget.value);
-          setIssues((prev) => prev.filter((i) => i.path[0] !== 'comment'));
-        }}
-        error={errorAt(issues, ['comment'])}
-        data-testid="review-comment-input"
-      />
-      <Group justify="flex-end" gap="sm">
-        <Button color="red" variant="light" loading={busy === 'fail'} disabled={busy !== null || conflict !== null} onClick={() => void send('fail')} data-testid="review-return">
-          Return to worker
-        </Button>
-        <Button color="green" loading={busy === 'pass'} disabled={busy !== null || conflict !== null} onClick={() => void send('pass')} data-testid="review-pass">
-          Pass
-        </Button>
-      </Group>
-    </Stack>
-  ) : null;
+  // Tick everything to pass; anything left unticked means a comment and a return.
+  const checklistState: StepState = errorAt(issues, ['checked']) ? 'error' : allChecked ? 'done' : written ? 'todo' : 'current';
+  const commentState: StepState = errorAt(issues, ['comment'])
+    ? 'error'
+    : written
+      ? 'done'
+      : allChecked
+        ? 'optional'
+        : checked.length > 0
+          ? 'current'
+          : 'todo';
+  const changed = previous && last ? changedControls(definition, previous.result, last.result) : null;
+
+  const aside = canReview ? (
+    <>
+      {conflict && (
+        <Notice tone="warning" icon={<IconRefresh size={16} stroke={2} />} title="Review not saved" testId="review-conflict">
+          <p className="notice-text">{conflict.message}</p>
+          <Button size="xs" variant="default" onClick={onReload}>
+            Reload the task
+          </Button>
+        </Notice>
+      )}
+      {previous && <ReviewNote round={previous} />}
+      {changed && (
+        <div className="notice" data-tone="info" data-testid="changed-since">
+          <div className="notice-head">
+            <IconGitCompare size={16} stroke={2} />
+            <span>
+              {changed.length
+                ? `Changed since round ${previous!.round}: ${changed.join(', ')}.`
+                : `Nothing changed since round ${previous!.round}.`}
+            </span>
+          </div>
+        </div>
+      )}
+      <Steps>
+        <Step
+          n={1}
+          state={checklistState}
+          title="Tick what the answer gets right"
+          meta={
+            <span className="step-count tnum">
+              {checked.length}/{checklist.length}
+            </span>
+          }
+        >
+          <Checkbox.Group
+            value={checked.map(String)}
+            onChange={(values) => {
+              setChecked(values.map(Number).sort((a, b) => a - b));
+              // A new tick can change the decision, so the old complaints go.
+              setIssues([]);
+            }}
+            error={errorAt(issues, ['checked'])}
+            aria-label="Checklist"
+            data-testid="checklist"
+          >
+            <Stack gap={10}>
+              {checklist.map((item, i) => (
+                <Checkbox key={item} value={String(i)} label={item} data-testid={`check-${i}`} />
+              ))}
+            </Stack>
+          </Checkbox.Group>
+        </Step>
+        <Step n={2} state={commentState} title={`Comment for ${worker}`} meta={allChecked ? <OptionalTag /> : null}>
+          <Textarea
+            aria-label={`Comment for ${worker}`}
+            placeholder={`What should ${worker} fix?`}
+            autosize
+            minRows={3}
+            maxRows={8}
+            value={comment}
+            onChange={(event) => {
+              setComment(event.currentTarget.value);
+              setIssues((prev) => prev.filter((i) => i.path[0] !== 'comment'));
+            }}
+            error={errorAt(issues, ['comment'])}
+            data-testid="review-comment-input"
+          />
+        </Step>
+      </Steps>
+      <div className="panel-footer" data-testid="review-form">
+        <Group grow gap="sm">
+          <Button
+            size="md"
+            variant="default"
+            className="button-return"
+            loading={busy === 'fail'}
+            disabled={busy !== null || conflict !== null}
+            onClick={() => void send('fail')}
+            data-testid="review-return"
+          >
+            Return to {worker}
+          </Button>
+          {/* Looks disabled until every item is ticked, but still takes the pointer so the tooltip can say why. */}
+          <Tooltip label="Tick every item to pass" disabled={allChecked}>
+            <Button
+              size="md"
+              color="green"
+              loading={busy === 'pass'}
+              disabled={busy !== null || conflict !== null}
+              data-disabled={!allChecked || undefined}
+              aria-disabled={!allChecked || undefined}
+              onClick={() => (allChecked ? void send('pass') : setIssues([{ path: ['checked'], message: 'Tick every item to pass' }]))}
+              data-testid="review-pass"
+            >
+              Pass
+            </Button>
+          </Tooltip>
+        </Group>
+      </div>
+    </>
+  ) : last?.review ? (
+    <ReviewNote round={last} />
+  ) : (
+    <EmptyState icon={IconInbox} title="Nothing to review" compact />
+  );
 
   const shownRound = rounds.find((r) => r.round === shown) ?? last;
   return (
-    <Stack gap="md">
-      <Group justify="space-between">
-        <TaskHeading id={task.id} itemId={detail.item.id} status={task.status} round={task.round} />
-        <Anchor component={Link} to={`/p/${project.id}/review`} size="sm">
-          Back to the review queue
-        </Anchor>
-      </Group>
-      <Text size="sm" c="dimmed">
-        Submitted by {task.workerName}. You are reviewing round {last.round}.
-      </Text>
-      {conflict && (
-        <Alert color="orange" title="Review not saved" data-testid="review-conflict">
-          <Stack gap="xs" align="flex-start">
-            <Text size="sm">{conflict.message}</Text>
-            <Button size="xs" variant="light" color="orange" onClick={onReload}>
-              Reload the task
-            </Button>
-          </Stack>
-        </Alert>
-      )}
-      {task.status !== 'submitted' && (
-        <Alert color="gray" title="Not waiting for review">
-          This task is {task.status === 'passed' ? 'passed' : task.status === 'returned' ? 'back with the worker' : task.status}. You can look but not review it.
-        </Alert>
-      )}
-      {last.review && task.status !== 'submitted' && <ReviewNote round={last} />}
-      {rounds.length > 1 && <RoundHistory rounds={rounds} picked={shown} onPick={setShown} />}
-      {changed && shown === last.round && (
-        <Alert color="blue" variant="light" data-testid="changed-since">
-          {changed.length
-            ? `Changed since round ${previous!.round}: ${changed.join(', ')}.`
-            : `Nothing changed since round ${previous!.round}.`}
-        </Alert>
-      )}
-      <Instructions text={definition.instructions} />
-      <Workspace definition={definition} item={detail.item} media={detail.media} value={shownRound.result} actions={form} />
-    </Stack>
+    <div className="task-page">
+      <TaskHeader
+        id={task.id}
+        status={task.status}
+        facts={[<span className="mono">{detail.item.id}</span>, roundFact(task.round), task.workerName && `by ${task.workerName}`]}
+        actions={<Guidelines text={definition.instructions} />}
+      />
+      <Workspace
+        definition={definition}
+        item={detail.item}
+        media={detail.media}
+        value={shownRound?.result ?? {}}
+        aside={aside}
+        answerHead={<AnswerHead rounds={rounds} shown={shown} onShow={setShown} />}
+      />
+    </div>
   );
 }

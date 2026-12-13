@@ -1,9 +1,13 @@
-import { Alert, Anchor, Badge, Breadcrumbs, Button, Center, Container, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Button } from '@mantine/core';
+import { IconArrowRight, IconLock, IconSearch } from '@tabler/icons-react';
 import { createContext, useContext, type ReactNode } from 'react';
-import { Link, Outlet, useParams } from 'react-router';
-import type { ProjectResponse, Role } from '../../shared/api';
+import { Link, Outlet, useLocation, useParams, useSearchParams } from 'react-router';
+import { modalityOf, type ProjectResponse, type Role } from '../../shared/api';
 import { useApi } from './api';
-import { roleColor, roleLabel, rolePath } from './labels';
+import { useCrumbs, type Crumb } from './components/Shell';
+import { EmptyState, ModalityTile, Page, PageHeader, PageSkeleton, RoleTag } from './components/ui';
+import { roleLabel, rolePath } from './labels';
+import { viewLabel } from './views';
 
 const ProjectContext = createContext<ProjectResponse | null>(null);
 
@@ -13,56 +17,47 @@ export function useProject(): ProjectResponse {
   return value;
 }
 
-/** Frame for every page inside a project: loads the definition and shows the project name and my role. */
-export function ProjectLayout() {
-  const { pid } = useParams();
-  const { data, error, loading } = useApi<ProjectResponse>(`/api/projects/${pid}`);
+/** Breadcrumbs for a page inside a project: the project, then the view or the task. */
+function projectCrumbs(data: ProjectResponse | undefined, pid: string, pathname: string, view: string | null): Crumb[] {
+  if (!data) return [];
+  const crumbs: Crumb[] = [{ label: data.project.definition.name, to: rolePath(pid, data.role) }];
+  const task = /\/tasks\/(\d+)$/.exec(pathname)?.[1];
+  const label = view ? viewLabel(view) : undefined;
+  if (task) crumbs.push({ label: `Task #${task}` });
+  else if (label) crumbs.push({ label });
+  return crumbs;
+}
 
-  if (loading && !data) {
+/** Frame for every page inside a project: loads the definition, my role and the members. */
+export function ProjectLayout() {
+  const { pid = '' } = useParams();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const { data, error, loading } = useApi<ProjectResponse>(`/api/projects/${pid}`);
+  useCrumbs(projectCrumbs(data?.project.id === pid ? data : undefined, pid, pathname, params.get('view')));
+
+  if (error) {
+    const missing = error.status === 404;
     return (
-      <Center py="xl">
-        <Loader />
-      </Center>
-    );
-  }
-  if (error || !data) {
-    return (
-      <Container size="sm" py="xl">
-        <Alert color="red" title={error?.status === 404 ? 'Project not found' : 'You cannot open this project'}>
-          <Stack gap="sm" align="flex-start">
-            <Text size="sm">{error?.message}</Text>
-            <Button component={Link} to="/" variant="light" size="xs">
-              Back to my projects
+      <Page>
+        <EmptyState
+          icon={missing ? IconSearch : IconLock}
+          title={missing ? 'Project not found' : 'You are not a member of this project'}
+          actions={
+            <Button component={Link} to="/" variant="default">
+              Back to home
             </Button>
-          </Stack>
-        </Alert>
-      </Container>
+          }
+          testId="project-error"
+        />
+      </Page>
     );
   }
+  if ((loading && !data) || !data || data.project.id !== pid) return <PageSkeleton />;
 
   return (
     <ProjectContext.Provider value={data}>
-      <Stack gap="md">
-        <Group justify="space-between" align="flex-end">
-          <div>
-            <Breadcrumbs separator="/" mb={4}>
-              <Anchor component={Link} to="/" size="sm">
-                My projects
-              </Anchor>
-              <Text size="sm" c="dimmed">
-                {data.project.definition.name}
-              </Text>
-            </Breadcrumbs>
-            <Group gap="sm">
-              <Title order={2}>{data.project.definition.name}</Title>
-              <Badge color={roleColor(data.role)} data-testid="my-role">
-                {roleLabel(data.role)}
-              </Badge>
-            </Group>
-          </div>
-        </Group>
-        <Outlet />
-      </Stack>
+      <Outlet />
     </ProjectContext.Provider>
   );
 }
@@ -72,12 +67,33 @@ export function RoleGate({ role, children }: { role: Role; children: ReactNode }
   const { project, role: mine } = useProject();
   if (mine !== role) {
     return (
-      <Alert color="yellow" title={`You are not ${role === 'admin' ? 'an' : 'a'} ${role} on this project`}>
-        <Button component={Link} to={rolePath(project.id, mine)} variant="light" size="xs" mt="xs">
-          Go to the {roleLabel(mine).toLowerCase()} page
-        </Button>
-      </Alert>
+      <Page>
+        <EmptyState
+          icon={IconLock}
+          title={`This page is for ${roleLabel(role).toLowerCase()}s`}
+          actions={
+            <Button component={Link} to={rolePath(project.id, mine)} rightSection={<IconArrowRight size={16} />}>
+              Open as {roleLabel(mine).toLowerCase()}
+            </Button>
+          }
+          testId="role-gate"
+        />
+      </Page>
     );
   }
   return <>{children}</>;
+}
+
+/** The title row of a project's list pages: modality, name, my role, description, and the page's actions. */
+export function ProjectHeader({ actions, description }: { actions?: ReactNode; description?: ReactNode }) {
+  const { project, role } = useProject();
+  return (
+    <PageHeader
+      icon={<ModalityTile modality={modalityOf(project.definition)} size={44} />}
+      title={project.definition.name}
+      tags={<RoleTag role={role} testId="my-role" />}
+      description={description ?? project.definition.description}
+      actions={actions}
+    />
+  );
 }

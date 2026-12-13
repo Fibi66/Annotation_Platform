@@ -1,5 +1,7 @@
 // Starts everything in one Node process on one port: the API, the media files,
 // and the pages (Vite runs as Express middleware, so there is no build step).
+import { randomBytes } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +39,9 @@ try {
 
 let registry: Registry;
 try {
-  registry = loadRegistry(path.join(root, 'projects'), db);
+  // Projects made in the app. NEW_PROJECTS_DIR lets scripts keep them out of storage/.
+  const createdDir = process.env.NEW_PROJECTS_DIR ? path.resolve(process.env.NEW_PROJECTS_DIR) : path.join(root, 'storage', 'projects');
+  registry = loadRegistry(path.join(root, 'projects'), db, createdDir);
 } catch (err) {
   if (err instanceof UsersFileError) {
     fail('projects/users.yaml has problems, so nothing was started:', ...err.issues.map((i) => `  ${formatFileIssue(i)}`));
@@ -45,7 +49,26 @@ try {
   throw err;
 }
 
-const app = createApp({ db, registry, now: Date.now });
+/**
+ * The key that signs session cookies: SESSION_SECRET if set, otherwise
+ * storage/session-secret, made on the first start. Deleting the file signs
+ * everyone out.
+ */
+function sessionSecret(): Buffer {
+  if (process.env.SESSION_SECRET) {
+    if (process.env.SESSION_SECRET.length < 32) fail('SESSION_SECRET must be at least 32 characters.');
+    return Buffer.from(process.env.SESSION_SECRET);
+  }
+  const file = path.join(root, 'storage', 'session-secret');
+  if (!existsSync(file)) {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, randomBytes(32).toString('base64url'), { mode: 0o600 });
+  }
+  chmodSync(file, 0o600);
+  return Buffer.from(readFileSync(file, 'utf8').trim());
+}
+
+const app = createApp({ db, registry, now: Date.now, secret: sessionSecret() });
 const httpServer = createHttpServer(app);
 const vite = await createViteServer({
   root,
@@ -63,9 +86,11 @@ httpServer.on('error', (err: NodeJS.ErrnoException) => {
 
 httpServer.listen(port, () => {
   console.log('');
-  console.log('  Annotation Platform Builder');
+  console.log('  Markframe: config-driven annotation workspaces');
   console.log(`  Open http://localhost:${port}`);
-  console.log(`  Users: ${registry.users.map((u) => u.id).join(', ')}`);
+  const noPassword = registry.users.filter((u) => !registry.passwordHashes.has(u.id));
+  console.log(`  ${registry.users.length} users in projects/users.yaml`);
+  if (noPassword.length) console.log(`  No password yet (npm run set-password): ${noPassword.map((u) => u.email).join(', ')}`);
   for (const failure of registry.failures) {
     console.log(`  Skipped project "${failure.projectId}" (fix it and restart):`);
     for (const issue of failure.issues) console.log(`    ${formatFileIssue(issue)}`);

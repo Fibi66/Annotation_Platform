@@ -26,7 +26,7 @@ async function startApp() {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'annotation-app-'));
   const server = spawn(process.execPath, ['--import', 'tsx', path.join(root, 'server', 'index.ts')], {
     cwd: root,
-    env: { ...process.env, PORT: String(port), DB_FILE: path.join(tmp, 'app.db') },
+    env: { ...process.env, PORT: String(port), DB_FILE: path.join(tmp, 'app.db'), NEW_PROJECTS_DIR: path.join(tmp, 'projects') },
     stdio: ['ignore', 'ignore', 'inherit'],
   });
   const stop = () => {

@@ -5,6 +5,7 @@ import { adminRoutes } from './routes/admin';
 import { mediaRoutes } from './routes/media';
 import { portalRoutes } from './routes/portal';
 import { projectRoutes } from './routes/projects';
+import { createRoutes } from './routes/create';
 import { reviewRoutes } from './routes/review';
 import { sessionRoutes } from './routes/session';
 import { workRoutes } from './routes/work';
@@ -17,6 +18,7 @@ export function createApp(ctx: AppContext): express.Express {
 
   app.use(sessionRoutes(ctx));
   app.use(portalRoutes(ctx));
+  app.use(createRoutes(ctx));
   app.use(projectRoutes(ctx));
   app.use(adminRoutes(ctx));
   app.use(workRoutes(ctx));

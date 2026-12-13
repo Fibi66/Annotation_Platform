@@ -37,7 +37,7 @@ describe('the image project', () => {
     const s = await ready();
     const detail = await s.as('wen')('GET', `${P}/tasks/1`);
     expect(detail.body.media).toEqual({ photo: { url: '/media/street-objects/media/street-01.jpg', missing: false } });
-    const image = await fetch(s.base + detail.body.media.photo.url, { headers: { cookie: 'uid=wen' } });
+    const image = await fetch(s.base + detail.body.media.photo.url, { headers: { cookie: s.cookie('wen') } });
     expect(image.status).toBe(200);
   });
 

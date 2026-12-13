@@ -46,7 +46,7 @@ export function adminRoutes(ctx: AppContext): Router {
     }
     const body: TaskListResponse = {
       tasks: listTasks(ctx, project, { status: status as TaskStatus | undefined, workerId }),
-      workers: project.definition.members.worker.map((id) => ctx.registry.usersById.get(id) ?? { id, name: id }),
+      workers: project.definition.members.worker.map((id) => ({ id, name: ctx.registry.usersById.get(id)?.name ?? id })),
     };
     res.json(body);
   });

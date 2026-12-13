@@ -59,13 +59,38 @@ export function definitionVersion(def: ProjectDefinition): string {
   return createHash('sha256').update(canonicalJson(frozen)).digest('hex').slice(0, 12);
 }
 
-/** Read and check one project folder. Returns the project, or every problem found. */
+const byPosition = (a: FileIssue, b: FileIssue) => a.line - b.line || a.col - b.col;
+
+/**
+ * Check the text of a project.yaml on its own: YAML syntax, the schema, and the
+ * checks across fields. The data file is not looked at. Used when loading a
+ * folder and while someone writes a new definition in the app.
+ */
+export function checkDefinition(
+  text: string,
+  file: string,
+  userIds: ReadonlySet<string>,
+): { definition?: ProjectDefinition; issues: FileIssue[]; yaml: YamlFile } {
+  const yaml = new YamlFile(file, text);
+  const syntax = yaml.syntaxIssues();
+  if (syntax.length) return { issues: syntax, yaml };
+
+  const parsed = ProjectDefinitionSchema.safeParse(yaml.toJS(), { error: definitionErrors });
+  if (!parsed.success) return { issues: yaml.zodIssues(parsed.error.issues), yaml };
+  const issues = crossCheck(parsed.data, userIds).map((i) => yaml.issue(i.path, i.message, i.key));
+  return { definition: parsed.data, issues: issues.sort(byPosition), yaml };
+}
+
+/**
+ * Read and check one project folder. Returns the project, or every problem found.
+ * The id is the folder name unless given (a new project is checked in a draft folder first).
+ */
 export function loadProject(
   dir: string,
   file: string,
   userIds: ReadonlySet<string>,
+  id = path.basename(dir),
 ): { project?: LoadedProject; issues: FileIssue[] } {
-  const id = path.basename(dir);
   const at = (message: string): FileIssue => ({ file, line: 1, col: 1, path: '', message });
   if (!PROJECT_ID.test(id)) {
     return { issues: [at(`the folder name "${id}" is the project id: use lowercase letters, digits and "-"`)] };
@@ -78,22 +103,18 @@ export function loadProject(
     return { issues: [at('project.yaml not found in this folder')] };
   }
 
-  const yaml = new YamlFile(file, text);
-  const syntax = yaml.syntaxIssues();
-  if (syntax.length) return { issues: syntax };
+  const checked = checkDefinition(text, file, userIds);
+  const { definition, yaml } = checked;
+  if (!definition) return { issues: checked.issues };
 
-  const parsed = ProjectDefinitionSchema.safeParse(yaml.toJS(), { error: definitionErrors });
-  if (!parsed.success) return { issues: yaml.zodIssues(parsed.error.issues) };
-  const definition = parsed.data;
-
-  const issues = crossCheck(definition, userIds).map((i) => yaml.issue(i.path, i.message, i.key));
+  const issues = [...checked.issues];
   const dataFile = path.resolve(dir, definition.data.file);
   if (!isInside(dir, dataFile)) {
     issues.push(yaml.issue(['data', 'file'], 'the data file must be inside the project folder'));
   } else if (!existsSync(dataFile) || !statSync(dataFile).isFile()) {
     issues.push(yaml.issue(['data', 'file'], `file not found: ${definition.data.file}`));
   }
-  if (issues.length) return { issues: issues.sort((a, b) => a.line - b.line || a.col - b.col) };
+  if (issues.length) return { issues: issues.sort(byPosition) };
 
   const roles = new Map<string, Role>();
   for (const role of ROLES) for (const id of definition.members[role]) roles.set(id, role);

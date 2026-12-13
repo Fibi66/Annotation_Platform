@@ -1,9 +1,11 @@
-import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core';
+import { Button, Skeleton } from '@mantine/core';
+import { IconAlertTriangle } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import type { TaskDetail } from '../../../shared/api';
 import { useApi } from '../api';
 import { useProject } from '../project';
+import { EmptyState, Page } from './ui';
 
 /**
  * Loads the task in :tid and renders `children` with it. `editorKey` changes
@@ -26,22 +28,32 @@ export function TaskLoader({
 
   if (error) {
     return (
-      <Alert color="red" title="Cannot open this task">
-        <Stack gap="xs" align="flex-start">
-          <Text size="sm">{error.message}</Text>
-          <Button component={Link} to={backTo} variant="light" size="xs">
-            {backLabel}
-          </Button>
-        </Stack>
-      </Alert>
+      <Page>
+        <EmptyState
+          icon={IconAlertTriangle}
+          title="Cannot open this task"
+          actions={
+            <Button component={Link} to={backTo} variant="default">
+              {backLabel}
+            </Button>
+          }
+          testId="task-error"
+        >
+          {error.message}
+        </EmptyState>
+      </Page>
     );
   }
   // Never show the previous task under the new address, even for one frame.
   if (!data || String(data.task.id) !== tid) {
     return (
-      <Center py="xl">
-        <Loader />
-      </Center>
+      <div className="task-page">
+        <Skeleton height={28} width={260} radius="sm" mb="md" />
+        <div className="workspace">
+          <Skeleton height={420} radius="md" />
+          <Skeleton height={420} radius="md" />
+        </div>
+      </div>
     );
   }
   const again = () => {

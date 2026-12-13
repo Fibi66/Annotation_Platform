@@ -1,22 +1,37 @@
 // `npm run screenshots`: start the app on a free port with a throwaway
 // database, put tasks into different states through the API (as the admin,
-// workers and reviewers of the repo projects), and save the README
-// screenshots to docs/screenshots/. Needs Google Chrome.
+// workers and reviewers of the repo projects), sign in as each of them, and
+// save the README screenshots to docs/screenshots/. Needs Google Chrome.
 //
 // Drawing boxes and segments by hand is not covered here (npm run e2e does
 // that): the states come from the API, so the pages show real saved answers.
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { DEMO_PASSWORD, demoEmail } from './demo-accounts.mjs';
 import { root, withApp } from './temp-app.mjs';
 
 const out = path.join(root, 'docs', 'screenshots');
 
 await withApp('npm run screenshots', async ({ base, chrome }) => {
+  /** Sign in once per user and keep the session cookie. */
+  const cookies = new Map();
+  const cookieOf = async (user) => {
+    if (!cookies.has(user)) {
+      const res = await fetch(base + '/api/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: demoEmail(user), password: DEMO_PASSWORD }),
+      });
+      if (!res.ok) throw new Error(`sign-in as ${user}: ${res.status}`);
+      cookies.set(user, res.headers.get('set-cookie').split(';')[0]);
+    }
+    return cookies.get(user);
+  };
   /** Call the API as a user; stop on any error, since every step must work. */
   const as = (user) => async (method, url, body) => {
     const res = await fetch(base + url, {
       method,
-      headers: { cookie: `uid=${user}`, 'content-type': 'application/json' },
+      headers: { cookie: await cookieOf(user), 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const json = await res.json().catch(() => null);
@@ -96,10 +111,15 @@ await withApp('npm run screenshots', async ({ base, chrome }) => {
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   mkdirSync(out, { recursive: true });
+  /** Sign in through the form, as people do, after dropping the previous session. */
   const login = async (user) => {
+    await page.context().clearCookies();
     await page.goto(`${base}/login`);
-    await page.getByTestId(`login-${user}`).click();
+    await page.getByTestId('login-email').fill(demoEmail(user));
+    await page.getByTestId('login-password').fill(DEMO_PASSWORD);
+    await page.getByTestId('login-submit').click();
     await page.waitForURL(`${base}/`);
+    await page.getByTestId('project-list').waitFor();
   };
   const ready = async () => {
     await page.waitForLoadState('networkidle');
@@ -108,53 +128,87 @@ await withApp('npm run screenshots', async ({ base, chrome }) => {
     for (const wave of await waves.all()) await wave.and(page.locator('[data-ready]')).waitFor();
     await page.waitForTimeout(300);
   };
-  const shot = async (name, options = {}) => {
+  /**
+   * The page from the top, in a window as tall as what is on it (at least 480px), so nothing is cut
+   * off and the sidebar reaches the bottom. A taller window can show more of a panel, so measure again
+   * until the height holds.
+   */
+  const shot = async (name) => {
     await ready();
-    await page.screenshot({ path: path.join(out, `${name}.png`), ...options });
+    for (let pass = 0; pass < 4; pass++) {
+      const height = await page.evaluate(() => {
+        window.scrollTo(0, 0);
+        const main = document.querySelector('.mantine-AppShell-main');
+        if (!main) return null; // the sign-in page fills the window by itself
+        // Three levels down reaches the cards; deeper parts can be scrolled out of sight inside them.
+        const cards = main.querySelectorAll(':scope > *, :scope > * > *, :scope > * > * > *');
+        const parts = [...cards, ...document.querySelectorAll('.mantine-AppShell-navbar a, .mantine-AppShell-navbar button')];
+        return Math.ceil(Math.max(...parts.map((el) => el.getBoundingClientRect().bottom)) + 40);
+      });
+      const size = page.viewportSize();
+      if (height === null || Math.max(480, height) === size.height) break;
+      await page.setViewportSize({ width: size.width, height: Math.max(480, height) });
+      await page.waitForTimeout(200);
+    }
+    await page.screenshot({ path: path.join(out, `${name}.png`) });
+    await page.setViewportSize({ width: 1400, height: 900 });
     console.log(`  docs/screenshots/${name}.png`);
   };
 
   console.log('Saving screenshots:');
-  await login('sam');
-  await page.locator('[data-testid^=todo-]').first().waitFor();
-  await shot('portal', { clip: { x: 0, y: 0, width: 1400, height: 420 } });
+  await page.goto(`${base}/login`);
+  await page.getByTestId('login-email').waitFor();
+  await shot('sign-in');
 
+  // Sam labels calls and reviews photos.
+  await login('sam');
+  await shot('home');
   await page.goto(`${base}/p/call-transcripts/work/tasks/${calls[1]}`);
   await page.getByTestId('rework-banner').waitFor();
   await ready();
   await page.getByTestId('region-turns-2').click({ position: { x: 30, y: 18 } });
-  await shot('audio-worker', { fullPage: true });
-
+  await shot('audio-worker');
   await page.goto(`${base}/p/street-objects/review/tasks/${street[1]}`);
-  await shot('image-review', { fullPage: true });
+  await page.getByTestId('check-0').check();
+  await page.getByTestId('check-1').check();
+  await shot('image-review');
 
   await login('wen');
   await page.goto(`${base}/p/street-objects/work/tasks/${street[0]}`);
   await page.getByTestId('rework-banner').waitFor();
-  await shot('image-worker', { fullPage: true });
+  await shot('image-worker');
 
   await login('mia');
   await page.goto(`${base}/p/code-correctness/work/tasks/${code[2]}`);
   await page.getByTestId('control-verdict').getByRole('radio', { name: 'buggy', exact: true }).check();
-  await page
-    .getByTestId('control-reason')
-    .fill('Line 1: the default list is shared between calls, so tags added in one call show up in the next.');
-  await shot('code-worker', { fullPage: true });
+  await shot('code-worker');
 
   await login('kai');
   await page.goto(`${base}/p/code-correctness/review/tasks/${code[3]}`);
-  await shot('code-review', { fullPage: true });
+  await shot('code-review');
 
+  // Ada runs every project: street objects still has tasks to hand out.
   await login('ada');
-  await page.goto(`${base}/p/call-transcripts/admin`);
-  await page.getByTestId('count-passed').waitFor();
-  await shot('admin-overview', { fullPage: true });
+  await page.goto(`${base}/p/street-objects/admin?view=setup`);
+  await page.getByTestId('pick-workers').waitFor();
+  await shot('admin-setup');
+  await page.goto(`${base}/p/call-transcripts/admin?view=progress`);
+  await page.getByTestId('worker-table').waitFor();
+  await shot('admin-progress');
   await page.goto(`${base}/p/call-transcripts/admin/tasks/${calls[0]}`);
   await page.getByTestId('event-timeline').waitFor();
-  await shot('task-history', { fullPage: true });
-  await page.goto(`${base}/p/call-transcripts/admin?tab=definition`);
+  await shot('task-history');
+  await page.goto(`${base}/p/call-transcripts/admin?view=definition`);
   await page.getByTestId('definition-version').waitFor();
-  await shot('definition', { fullPage: true });
+  await shot('definition');
+  await page.goto(`${base}/new`);
+  await page.getByTestId('template-street-objects').click();
+  const editor = page.getByTestId('yaml-editor');
+  await editor.fill((await editor.inputValue()).replace('labels: [person, car, bicycle, dog]', 'labels: [cat, dog]').replace(/^name: .*$/m, 'name: Street cats'));
+  await page.getByTestId('yaml-ok').waitFor();
+  await editor.blur();
+  await editor.evaluate((el) => (el.scrollTop = 0));
+  await shot('new-project');
 
   if (problems.length) throw new Error(`The pages logged errors:\n${problems.join('\n')}`);
   console.log('Done.');

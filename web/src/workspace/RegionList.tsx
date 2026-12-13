@@ -1,4 +1,6 @@
-import { Badge, Box, Card, CloseButton, ColorSwatch, Group, Select, Stack, Text } from '@mantine/core';
+import { CloseButton, Select } from '@mantine/core';
+import { IconPointer } from '@tabler/icons-react';
+import type { CSSProperties } from 'react';
 import type { Region } from '../../../shared/annotation/schema';
 import type { Issue } from '../../../shared/api';
 import type { PerRegionControlDef, RegionControlDef } from '../../../shared/controls';
@@ -16,10 +18,14 @@ interface RegionListProps {
   issues: Issue[];
 }
 
-/** The regions of one region control: label, position, per-region answers and problems. */
+/**
+ * The regions of one region control: label, position, per-region answers and
+ * problems. The step or answer around it shows the control's title and count.
+ */
 export function RegionList({ control, perRegion, regions, selectedId, onSelect, onChange, issues }: RegionListProps) {
   const view = regionKindViews[control.type];
   const { noun, plural } = regionNouns(control);
+  const Noun = noun[0].toUpperCase() + noun.slice(1);
   const listError = errorAt(issues, [control.name]);
 
   const update = (index: number, patch: Record<string, unknown>) => {
@@ -40,66 +46,49 @@ export function RegionList({ control, perRegion, regions, selectedId, onSelect, 
   };
 
   return (
-    <Stack gap="xs" data-testid={`regions-${control.name}`}>
-      <Group justify="space-between" gap="xs">
-        <Text size="sm" fw={500}>
-          {control.title ?? control.name}
-          {control.required && (
-            <Text component="span" c="red">
-              {' '}
-              *
-            </Text>
-          )}
-        </Text>
-        <Badge variant="light" color="gray">
-          {regions.length} {regions.length === 1 ? noun : plural}
-        </Badge>
-      </Group>
-      {control.hint && (
-        <Text size="xs" c="dimmed">
-          {control.hint}
-        </Text>
-      )}
-      {onChange && (
-        <Text size="xs" c="dimmed">
-          {view.hint}
-        </Text>
-      )}
-      {listError && (
-        <Text size="xs" c="red" data-testid={`error-${control.name}`}>
+    <div className="region-list" data-testid={`regions-${control.name}`}>
+      {regions.length === 0 &&
+        (onChange ? (
+          <div className="region-empty" data-invalid={listError ? true : undefined}>
+            <IconPointer size={16} stroke={1.75} />
+            {view.hint}
+          </div>
+        ) : (
+          <span className="answer-empty">No {plural}</span>
+        ))}
+      {/* With nothing drawn yet, the hint above turning red says it all. */}
+      {listError && regions.length > 0 && (
+        <div className="field-error" data-testid={`error-${control.name}`}>
           {listError}
-        </Text>
+        </div>
       )}
       {regions.map((region, index) => {
         const selected = region.id === selectedId;
         const own = issuesUnder(issues, [control.name, index]);
         // Problems with a per-region answer show under that answer when the region is open.
         const shownInFields = (issue: Issue) => selected && perRegion.some((pc) => issue.path[2] === pc.name && issue.path.length === 3);
-        const color = labelColor(control, region.label);
         const answered = perRegion.filter((pc) => region[pc.name] !== undefined);
+        const where = view.describe(region);
         return (
-          <Card
+          <div
             key={region.id}
-            withBorder
-            padding="xs"
+            className="region-card"
             onClick={() => onSelect(region.id)}
-            style={{
-              cursor: 'pointer',
-              borderColor: own.length ? 'var(--mantine-color-red-6)' : selected ? color : undefined,
-              boxShadow: selected ? `0 0 0 1px ${color}` : undefined,
-            }}
+            style={{ '--region-color': labelColor(control, region.label) } as CSSProperties}
             data-testid={`region-${control.name}-${index}`}
             data-selected={selected || undefined}
+            data-invalid={own.length ? true : undefined}
           >
-            <Group gap="xs" wrap="nowrap">
-              <ColorSwatch color={color} size={12} />
-              <Text size="sm" fw={600} style={{ whiteSpace: 'nowrap' }}>
-                {noun[0].toUpperCase() + noun.slice(1)} {index + 1}
-              </Text>
+            <div className="region-row">
+              {/* The same number and color as the region's tag on the image or waveform. */}
+              <span className="region-num tnum">
+                <span className="sr-only">{Noun} </span>
+                {index + 1}
+              </span>
               {onChange ? (
                 <Select
                   size="xs"
-                  w={130}
+                  w={120}
                   data={control.labels}
                   value={region.label}
                   allowDeselect={false}
@@ -107,13 +96,9 @@ export function RegionList({ control, perRegion, regions, selectedId, onSelect, 
                   aria-label={`Label of ${noun} ${index + 1}`}
                 />
               ) : (
-                <Badge color={color} variant="light">
-                  {region.label}
-                </Badge>
+                <span className="region-label">{region.label}</span>
               )}
-              <Text size="xs" c="dimmed" style={{ flex: 1 }} truncate>
-                {view.describe(region)}
-              </Text>
+              <span className="region-where tnum">{where}</span>
               {onChange && (
                 <CloseButton
                   size="sm"
@@ -124,35 +109,35 @@ export function RegionList({ control, perRegion, regions, selectedId, onSelect, 
                   }}
                 />
               )}
-            </Group>
+            </div>
             {!selected && answered.length > 0 && (
               // The per-region answers in short, so they can be read without opening each region.
-              <Text size="xs" c="dimmed" mt={4} lineClamp={onChange ? 1 : undefined} data-testid={`region-${control.name}-${index}-answers`}>
+              <div className={onChange ? 'region-answers clamp' : 'region-answers'} data-testid={`region-${control.name}-${index}-answers`}>
                 {answered.map((pc) => String(region[pc.name])).join(' · ')}
-              </Text>
+              </div>
             )}
             {selected &&
               perRegion.map((pc) => (
-                <Box key={pc.name} mt="xs" onClick={(event) => event.stopPropagation()}>
+                <div key={pc.name} className="region-field" onClick={(event) => event.stopPropagation()}>
                   <ValueControl
                     control={pc}
                     value={region[pc.name]}
                     onChange={onChange ? (value) => update(index, { [pc.name]: value }) : undefined}
                     error={errorAt(issues, [control.name, index, pc.name])}
                   />
-                </Box>
+                </div>
               ))}
             {own
               .filter((issue) => !shownInFields(issue))
               .map((issue, i) => (
-                <Text key={i} size="xs" c="red" mt={4}>
+                <div key={i} className="field-error">
                   {issue.path.length > 2 && !String(issue.message).includes(String(issue.path[2])) ? `${issue.path[2]}: ` : ''}
                   {issue.message}
-                </Text>
+                </div>
               ))}
-          </Card>
+          </div>
         );
       })}
-    </Stack>
+    </div>
   );
 }

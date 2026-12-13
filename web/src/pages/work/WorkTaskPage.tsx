@@ -1,15 +1,17 @@
-import { Alert, Anchor, Button, Group, Stack, Text } from '@mantine/core';
+import { Button } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { IconFileAlert, IconRefresh } from '@tabler/icons-react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { buildAnnotationSchema, checkAnnotation, type Annotation } from '../../../../shared/annotation/schema';
 import type { Issue, SubmitResponse, TaskDetail } from '../../../../shared/api';
 import { api, ApiError } from '../../api';
+import { Shortcuts } from '../../components/Shortcuts';
 import { TaskLoader } from '../../components/TaskLoader';
-import { Instructions, ReviewNote, TaskHeading } from '../../components/TaskBits';
+import { Guidelines, Notice, ReviewNote, roundFact, TaskHeader } from '../../components/TaskBits';
 import { useLeaveGuard } from '../../leave-guard';
 import { RoleGate, useProject } from '../../project';
-import { plural, sameJson } from '../../util';
+import { MOD_KEY, sameJson } from '../../util';
 import { Workspace } from '../../workspace/Workspace';
 
 /** One of my tasks: annotate and submit, or fix and resubmit when it came back. */
@@ -17,7 +19,7 @@ export function WorkTaskPage() {
   const { project } = useProject();
   return (
     <RoleGate role="worker">
-      <TaskLoader backTo={`/p/${project.id}/work`} backLabel="Back to my tasks">
+      <TaskLoader backTo={`/p/${project.id}/work`} backLabel="My tasks">
         {(detail, reload, key) => <TaskEditor key={key} detail={detail} onReload={reload} />}
       </TaskLoader>
     </RoleGate>
@@ -38,9 +40,9 @@ function TaskEditor({ detail, onReload }: { detail: TaskDetail; onReload: () => 
   const [issues, setIssues] = useState<Issue[]>([]);
   const [conflict, setConflict] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
-  const dirty = editable && !sameJson(value, initial);
-  const guard = useLeaveGuard(dirty);
+  const guard = useLeaveGuard(editable && !sameJson(value, initial));
   const missing = Object.values(detail.media).some((m) => m.missing);
+  const blocked = missing || conflict !== null;
 
   const change = (next: Annotation, control: string) => {
     setValue(next);
@@ -48,10 +50,10 @@ function TaskEditor({ detail, onReload }: { detail: TaskDetail; onReload: () => 
   };
 
   const submit = async () => {
+    if (busy || blocked) return;
     const checked = checkAnnotation(schema, value);
     if (!checked.ok) {
       setIssues(checked.issues);
-      notifications.show({ color: 'red', title: 'Not submitted yet', message: `Fix the ${plural(checked.issues.length, 'problem')} marked in red.` });
       return;
     }
     setBusy(true);
@@ -62,72 +64,77 @@ function TaskEditor({ detail, onReload }: { detail: TaskDetail; onReload: () => 
       guard.release();
       notifications.show({
         color: 'green',
-        message: res.next ? `Task #${task.id} submitted. Here is your next task.` : `Task #${task.id} submitted. That was your last task for now.`,
+        message: res.next ? `Task #${task.id} submitted.` : `Task #${task.id} submitted. No more tasks for now.`,
       });
       navigate(res.next ? `/p/${project.id}/work/tasks/${res.next}` : `/p/${project.id}/work`);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 422) {
-        setIssues(err.issues ?? []);
-        notifications.show({ color: 'red', title: 'Not submitted', message: err.message });
-      } else if (err instanceof ApiError && err.status === 409) {
-        setConflict(err);
-      } else {
-        notifications.show({ color: 'red', title: 'Not submitted', message: err instanceof Error ? err.message : String(err) });
-      }
+      if (err instanceof ApiError && err.status === 422) setIssues(err.issues ?? []);
+      else if (err instanceof ApiError && err.status === 409) setConflict(err);
+      else notifications.show({ color: 'red', title: 'Not submitted', message: err instanceof Error ? err.message : String(err) });
     } finally {
       setBusy(false);
     }
   };
 
-  const actions = editable ? (
-    <Group justify="space-between" mt="xs">
-      <Text size="xs" c="dimmed">
-        {dirty ? 'Not submitted yet.' : task.status === 'returned' ? 'Your previous answer is filled in.' : ''}
-      </Text>
-      <Button onClick={() => void submit()} loading={busy} disabled={missing || conflict !== null} data-testid="submit-task">
-        {task.status === 'returned' ? 'Submit again' : 'Submit'}
-      </Button>
-    </Group>
+  // ⌘/Ctrl+Enter submits from anywhere on the page.
+  const onShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+    event.preventDefault();
+    void submit();
+  });
+  useEffect(() => {
+    if (!editable) return;
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, [editable]);
+
+  const notice = (
+    <>
+      {task.status === 'returned' && last && <ReviewNote round={last} testId="rework-banner" />}
+      {task.status === 'passed' && last && <ReviewNote round={last} />}
+      {missing && (
+        <Notice tone="error" icon={<IconFileAlert size={16} stroke={2} />} title="A file of this item is missing">
+          <p className="notice-text">Ask the admin to restore it.</p>
+        </Notice>
+      )}
+      {conflict && (
+        <Notice tone="warning" icon={<IconRefresh size={16} stroke={2} />} title="Not submitted" testId="submit-conflict">
+          <p className="notice-text">{conflict.message}</p>
+          <Button size="xs" variant="default" onClick={onReload}>
+            Reload the task
+          </Button>
+        </Notice>
+      )}
+    </>
+  );
+
+  const footer = editable ? (
+    <Button
+      fullWidth
+      size="md"
+      onClick={() => void submit()}
+      loading={busy}
+      disabled={blocked}
+      rightSection={<span className="kbd-hint">{MOD_KEY} ↵</span>}
+      data-testid="submit-task"
+    >
+      {task.status === 'returned' ? 'Submit again' : 'Submit'}
+    </Button>
   ) : null;
 
   return (
-    <Stack gap="md">
-      <Group justify="space-between">
-        <TaskHeading id={task.id} itemId={detail.item.id} status={task.status} round={task.round} />
-        <Anchor component={Link} to={`/p/${project.id}/work`} size="sm">
-          Back to my tasks
-        </Anchor>
-      </Group>
-      <Instructions text={definition.instructions} />
-      {task.status === 'returned' && last && (
-        <div data-testid="rework-banner">
-          <ReviewNote round={last} />
-        </div>
-      )}
-      {task.status === 'submitted' && (
-        <Alert color="yellow" title="Waiting for review">
-          You submitted round {task.round}. You can change it only if the reviewer returns it.
-        </Alert>
-      )}
-      {task.status === 'passed' && last && <ReviewNote round={last} />}
-      {missing && (
-        <Alert color="red" title="This task cannot be submitted">
-          A file of this item is missing from the project folder. Ask the admin to restore it.
-        </Alert>
-      )}
-      {conflict && (
-        <Alert color="orange" title="Not submitted" data-testid="submit-conflict">
-          <Stack gap="xs" align="flex-start">
-            <Text size="sm">{conflict.message}</Text>
-            <Text size="xs" c="dimmed">
-              Reloading shows the task as it is now and discards the changes on this page.
-            </Text>
-            <Button size="xs" variant="light" color="orange" onClick={onReload}>
-              Reload the task
-            </Button>
-          </Stack>
-        </Alert>
-      )}
+    <div className="task-page">
+      <TaskHeader
+        id={task.id}
+        status={task.status}
+        facts={[<span className="mono">{detail.item.id}</span>, roundFact(editable ? task.round + 1 : task.round)]}
+        actions={
+          <>
+            {editable && <Shortcuts definition={definition} />}
+            <Guidelines text={definition.instructions} />
+          </>
+        }
+      />
       <Workspace
         definition={definition}
         item={detail.item}
@@ -135,8 +142,9 @@ function TaskEditor({ detail, onReload }: { detail: TaskDetail; onReload: () => 
         value={value}
         onChange={editable ? change : undefined}
         issues={issues}
-        actions={actions}
+        notice={notice}
+        footer={footer}
       />
-    </Stack>
+    </div>
   );
 }

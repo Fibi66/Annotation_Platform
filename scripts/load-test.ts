@@ -12,6 +12,7 @@
 //
 // The app runs in this process on a throwaway database, so projects/ and
 // storage/ are never touched. It takes about two minutes on a recent laptop.
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
@@ -24,6 +25,8 @@ import type { TaskListResponse, WorkListResponse } from '../shared/api';
 import { isPerRegion, isRegionControl, type ControlDef } from '../shared/controls';
 import type { ProjectDefinition } from '../shared/definition/schema';
 import { createApp } from '../server/app';
+import { makeSessionToken, SESSION_COOKIE } from '../server/auth';
+import type { AppContext } from '../server/context';
 import { openDb } from '../server/db';
 import { loadRegistry } from '../server/projects/registry';
 
@@ -79,13 +82,20 @@ function answerFor(def: ProjectDefinition): Record<string, unknown> {
 // ---- Requests, timed by kind ----
 
 let base = '';
+let ctx: AppContext;
+/** Sessions are made directly instead of through the sign-in form: the passwords are not what is measured. */
+const cookies = new Map<string, string>();
+const cookieOf = (user: string) => {
+  if (!cookies.has(user)) cookies.set(user, `${SESSION_COOKIE}=${makeSessionToken(ctx, user, 24 * 60 * 60 * 1000)}`);
+  return cookies.get(user)!;
+};
 const timings = new Map<string, { ms: number[]; bytes: number }>();
 
 async function send(user: string, method: 'GET' | 'POST', url: string, body?: unknown) {
   const start = performance.now();
   const res = await fetch(base + url, {
     method,
-    headers: { cookie: `uid=${user}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: { cookie: cookieOf(user), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
@@ -121,7 +131,8 @@ const db = openDb(dbFile);
 const startup = performance.now();
 const registry = loadRegistry(projectsDir, db);
 const startupMs = performance.now() - startup;
-const server = createApp({ db, registry, now: Date.now }).listen(0, '127.0.0.1');
+ctx = { db, registry, now: Date.now, secret: randomBytes(32) };
+const server = createApp(ctx).listen(0, '127.0.0.1');
 let failed = false;
 
 try {

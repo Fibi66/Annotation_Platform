@@ -44,6 +44,7 @@ export interface LoadFailure {
 export interface User {
   id: string;
   name: string;
+  email: string;
 }
 
 export interface Membership {
@@ -52,14 +53,24 @@ export interface Membership {
   role: Role;
 }
 
-export interface UserSummary extends User {
-  memberships: Membership[];
-}
-
 export interface SessionResponse {
   user: User | null;
-  users: UserSummary[];
+  /** Projects that were not loaded. Only sent to people who are an admin somewhere. */
   failures: LoadFailure[];
+}
+
+export interface SignInRequest {
+  email: string;
+  password: string;
+  /** Keep the session for 30 days instead of until the browser closes. */
+  remember?: boolean;
+}
+
+/** Someone in a project, with their role there. */
+export interface Member {
+  id: string;
+  name: string;
+  role: Role;
 }
 
 /** What a project is about, for labels: image, audio, code (text with a language) or text. */
@@ -74,9 +85,23 @@ export function modalityOf(def: ProjectDefinition): Modality {
 
 /** What is waiting for me in a project, by my role there. */
 export type PortalTodo =
-  | { role: 'worker'; toDo: number; returned: number }
-  | { role: 'reviewer'; waiting: number }
-  | { role: 'admin'; passed: number; total: number; notImported: number; unassigned: number };
+  /** `next`: the task to open next, returned ones first. */
+  | { role: 'worker'; toDo: number; returned: number; inReview: number; passed: number; next: number | null }
+  /** `reviewed`: my review decisions in this project. `next`: the oldest task waiting. */
+  | { role: 'reviewer'; waiting: number; reviewed: number; next: number | null }
+  | {
+      role: 'admin';
+      passed: number;
+      total: number;
+      inReview: number;
+      returned: number;
+      unassigned: number;
+      /** Items in the data file and not imported yet. */
+      notImported: number;
+      imported: number;
+      /** Imported items that have no task yet. */
+      withoutTask: number;
+    };
 
 export interface PortalProject {
   id: string;
@@ -102,6 +127,58 @@ export interface ProjectInfo {
 export interface ProjectResponse {
   project: ProjectInfo;
   role: Role;
+  /** Everyone in the project: admins, then workers, then reviewers. */
+  members: Member[];
+}
+
+// ---- New projects ----
+
+/** A starting point for a new project: a copy of a project I run, or the blank one. */
+export interface ProjectTemplate {
+  /** The project whose definition, data file and media are copied, or null for the blank one. */
+  from: string | null;
+  name: string;
+  modality: Modality;
+  /** project.yaml to start from: renamed, with me as its admin. */
+  yaml: string;
+  /** Items in the data file that would be copied; 0 for the blank one. */
+  items: number;
+  /** Sample data (JSON Lines) for the blank one; null when files are copied. */
+  data: string | null;
+}
+
+export interface TemplatesResponse {
+  templates: ProjectTemplate[];
+}
+
+export interface DraftCheckRequest {
+  yaml: string;
+  /** The template whose first item the preview shows. */
+  from: string | null;
+  /** Data text whose first item the preview shows, when there is no template to copy. */
+  data?: string | null;
+}
+
+export interface DraftCheckResponse {
+  /** Every problem in the definition, by line; empty when it can be created. */
+  issues: FileIssue[];
+  definition: ProjectDefinition | null;
+  /** An item to show in the preview, with its media, when there is one. */
+  sample: { item: { id: string; data: Record<string, unknown> }; media: Record<string, MediaRef> } | null;
+}
+
+export interface CreateProjectRequest {
+  /** Folder name and the part of the address: lowercase letters, digits and "-". */
+  id: string;
+  yaml: string;
+  /** Copy this project's data file and media into the new one. */
+  from: string | null;
+  /** Or write this text as the data file. */
+  data: string | null;
+}
+
+export interface CreateProjectResponse {
+  id: string;
 }
 
 // ---- Admin ----
@@ -180,7 +257,7 @@ export interface TaskRow {
 
 export interface TaskListResponse {
   tasks: TaskRow[];
-  workers: User[];
+  workers: Pick<User, 'id' | 'name'>[];
 }
 
 // ---- Tasks, work and review ----

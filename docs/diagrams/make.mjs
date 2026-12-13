@@ -93,10 +93,10 @@ function systemDesign() {
   const W = 880;
   const s = new Svg(
     W,
-    'Annotation Platform Builder: system design',
+    'Markframe: system design',
     'The browser pages call one Node.js process over a JSON API. Every request passes an access check, then the workflow engine, which writes to one SQLite file. Project folders hold the YAML definitions and media. Numbered steps follow one task from setup to review.',
   );
-  s.text(24, 36, 'Annotation Platform Builder: system design', { size: 18, weight: 700 });
+  s.text(24, 36, 'Markframe: system design', { size: 18, weight: 700 });
   s.text(24, 56, 'One Node.js process and one SQLite file. The numbers follow one task from setup to review.', {
     size: 12.5,
     fill: C.muted,
@@ -130,8 +130,8 @@ function systemDesign() {
     return y + 23;
   };
   const rows = [
-    roleBox(top + 56, 'Login and portal', 'my projects and my role in each', [1]),
-    roleBox(top + 112, 'Admin view', 'import, assign, follow progress', [2, 5]),
+    roleBox(top + 56, 'Sign-in and home', 'my projects and my role in each', [1]),
+    roleBox(top + 112, 'Admin view', 'set up, follow progress, new project', [2, 5]),
     roleBox(top + 168, 'Worker view', 'to do, returned, submit', [3]),
     roleBox(top + 224, 'Reviewer view', 'queue, checklist, pass or return', [4]),
   ];

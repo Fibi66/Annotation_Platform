@@ -85,11 +85,11 @@ describe('the audio project', () => {
     const detail = await s.as('sam')('GET', `${P}/tasks/1`);
     expect(detail.body.media).toEqual({ call: { url: '/media/call-transcripts/media/call-01.wav', missing: false } });
     expect(detail.body.item.data.topic).toBe('A parcel sent to an old address');
-    const whole = await fetch(s.base + detail.body.media.call.url, { headers: { cookie: 'uid=sam' } });
+    const whole = await fetch(s.base + detail.body.media.call.url, { headers: { cookie: s.cookie('sam') } });
     expect(whole.status).toBe(200);
     expect(whole.headers.get('content-type')).toBe('audio/wav');
     // Browsers seek in audio with range requests.
-    const part = await fetch(s.base + detail.body.media.call.url, { headers: { cookie: 'uid=sam', range: 'bytes=0-99' } });
+    const part = await fetch(s.base + detail.body.media.call.url, { headers: { cookie: s.cookie('sam'), range: 'bytes=0-99' } });
     expect(part.status).toBe(206);
     expect((await part.arrayBuffer()).byteLength).toBe(100);
   });

@@ -14,7 +14,7 @@ afterEach(async () => {
 describe('media files', () => {
   it('serves a project file to members, with its type', async () => {
     server = await startServer(makeProjects(photoProjectFiles()));
-    const res = await fetch(`${server.base}/media/photos/media/a.jpg`, { headers: { cookie: 'uid=wen' } });
+    const res = await fetch(`${server.base}/media/photos/media/a.jpg`, { headers: { cookie: server.cookie('wen') } });
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('image/jpeg');
     expect(Buffer.from(await res.arrayBuffer())).toEqual(FAKE_JPEG);

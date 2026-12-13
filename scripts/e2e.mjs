@@ -1,14 +1,17 @@
 // `npm run e2e`: start the app on a free port with a throwaway database and use
-// it in Chrome the way people do. In each of the three required projects, the
-// admin imports the items, creates tasks and assigns two of them. Then one task
-// goes through submit, return with a comment, fix and pass, done by that
-// project's own worker and reviewer. Along the way it checks that boxes stay on
-// the photo at three window widths, that audio segments can be marked by
-// dragging or with Mark start and Mark end (buttons or keys), that a returned
-// audio task keeps every segment and its transcript, and that no page logs an error.
-// Prints every check and exits with 1 if any fails. Needs Google Chrome.
+// it in Chrome the way people do, signing in through the form. In each of the
+// three required projects, the admin goes through the guided setup: import the
+// items, then give the tasks to one worker. Then one task goes through submit,
+// return with a comment, fix and pass, done by that project's own worker and
+// reviewer. Along the way it checks that the steps of a task tick as they are
+// answered, that boxes stay on the photo at three window widths, that audio
+// segments can be marked by dragging or with Mark start and Mark end (buttons or
+// keys), that a returned audio task keeps every segment and its transcript, that
+// an admin can make a new project from a copy of another, and that no page logs
+// an error. Prints every check and exits with 1 if any fails. Needs Google Chrome.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { DEMO_PASSWORD, demoEmail } from './demo-accounts.mjs';
 import { root, withApp } from './temp-app.mjs';
 
 const projectFile = (...parts) => path.join(root, 'projects', ...parts);
@@ -37,7 +40,10 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
   const problems = [];
   page.on('console', (m) => {
-    if (['error', 'warning'].includes(m.type())) problems.push(`${m.type()}: ${m.text()}`);
+    if (!['error', 'warning'].includes(m.type())) return;
+    // The wrong-password check gets a 401 from POST /api/session on purpose, and Chrome logs every failed request.
+    if (m.text().includes('status of 401') && new URL(m.location().url).pathname === '/api/session') return;
+    problems.push(`${m.type()}: ${m.text()} (${m.location().url})`);
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
 
@@ -51,38 +57,54 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
   const flat = (s) => s.replace(/\s+/g, ' ').trim();
   const pause = (ms = 200) => page.waitForTimeout(ms);
 
+  /** Sign out of the current account from the account menu, then sign in as `user` with the form. */
+  let signedIn = false;
   async function login(user) {
-    await page.goto(`${base}/login`);
-    await page.getByTestId(`login-${user}`).click();
+    if (signedIn) {
+      await page.getByTestId('user-menu').click();
+      await page.getByTestId('sign-out').click();
+    } else {
+      await page.goto(`${base}/`);
+      await page.getByTestId('login-email').waitFor();
+      check(new URL(page.url()).pathname === '/login', 'signed out, the app opens on the sign-in page');
+      await page.getByTestId('login-email').fill(demoEmail(user));
+      await page.getByTestId('login-password').fill('not the password');
+      await page.getByTestId('login-submit').click();
+      await page.getByTestId('login-error').waitFor();
+      check(true, 'a wrong password is refused with a message');
+    }
+    await page.getByTestId('login-email').fill(demoEmail(user));
+    await page.getByTestId('login-password').fill(DEMO_PASSWORD);
+    await page.getByTestId('login-submit').click();
     await page.waitForURL(`${base}/`);
-    await page.locator('[data-testid^=todo-]').first().waitFor();
+    await page.getByTestId('project-list').waitFor();
+    signedIn = true;
   }
   /** The task as the API returns it to the signed-in user. */
   const detail = (project, id) =>
     page.evaluate(async ([p, t]) => (await fetch(`/api/projects/${p}/tasks/${t}`)).json(), [project, id]);
   const leftTask = (id) => page.waitForURL((url) => !url.pathname.endsWith(`/tasks/${id}`));
 
-  /** As ada, in the admin pages: import, create tasks, assign the first `count` to one worker. Returns item id -> task id. */
-  async function setUp(project, workerName, count) {
+  /**
+   * As ada, through the guided setup: import the items (which makes their tasks),
+   * then give every task to one worker. Returns item id -> task id.
+   */
+  async function setUp(project, worker) {
     await login('ada');
-    await page.goto(`${base}/p/${project}/admin`);
-    await page.getByRole('button', { name: 'Import' }).click();
-    await page.getByTestId('import-result').waitFor();
-    await page.getByRole('button', { name: 'Create tasks' }).click();
-    await page.getByTestId('count-unassigned').waitFor();
-    await page.getByRole('tab', { name: 'Tasks' }).click();
-    await page.getByTestId('task-table').waitFor();
-    const rows = await page.locator('[data-testid=task-table] tbody tr').evaluateAll((trs) =>
-      trs.map((tr) => [tr.querySelector('td:nth-child(3)').textContent.trim(), Number(tr.dataset.testid.replace(/\D/g, ''))]),
-    );
-    rows.sort((a, b) => a[1] - b[1]);
-    for (const [, id] of rows.slice(0, count)) await page.getByRole('checkbox', { name: `Select task ${id}` }).check();
-    await page.getByTestId('assign-to').click();
-    await page.getByRole('option', { name: workerName }).click();
-    await page.getByTestId('assign').click();
-    await page.getByTestId(`task-row-${rows[0][1]}`).getByText(workerName).waitFor();
-    console.log(`\n${project}: ada imported the items, created ${rows.length} tasks and assigned ${count} to ${workerName}`);
-    return Object.fromEntries(rows);
+    await page.getByTestId(`next-${project}`).click();
+    await page.waitForURL(new RegExp(`/p/${project}/admin\\?view=setup$`));
+    await page.getByTestId('import').click();
+    await page.getByTestId('pick-workers').waitFor();
+    for (const box of await page.locator('[data-testid=pick-workers] input[type=checkbox]').all()) {
+      const id = (await box.getAttribute('data-testid')).replace('pick-', '');
+      if ((id === worker) !== (await box.isChecked())) await box.click();
+    }
+    const share = flat(await page.getByTestId(`share-${worker}`).innerText());
+    await page.getByTestId('assign-all').click();
+    await page.getByTestId('setup-done').waitFor();
+    const { tasks } = await page.evaluate(async (p) => (await fetch(`/api/projects/${p}/admin/tasks`)).json(), project);
+    check(tasks.length > 0 && tasks.every((t) => t.workerId === worker), `${project}: setup imported ${tasks.length} items and gave ${share} to ${worker}`);
+    return Object.fromEntries(tasks.map((t) => [t.itemId, t.id]));
   }
 
   /** Open the worker's next task from their list (returned ones come first) and check it is the expected one. */
@@ -108,7 +130,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
   // ---------- Image: Wen boxes a photo, Sam reviews ----------
   {
     const P = 'street-objects';
-    const id = (await setUp(P, 'Wen Li', 2))['street-01'];
+    const id = (await setUp(P, 'wen'))['street-01'];
     const photo = () => page.getByTestId('image-photo');
     const imageReady = () =>
       page.locator('[data-testid=image-photo] img').evaluate((img) => img.complete || new Promise((r) => (img.onload = r)));
@@ -150,14 +172,19 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     }
 
     await login('wen');
-    await openNext(P, id, 'Start the next task');
+    await openNext(P, id, 'Start labeling');
     await imageReady();
+    const step = (name) => page.getByTestId(`step-${name}`).getAttribute('data-state');
+    check((await step('objects')) === 'current' && (await step('note')) === 'optional', 'a new task starts at step 1; the note is optional');
+    await page.getByTestId('submit-task').click();
+    check((await step('objects')) === 'error', 'submitting with no box marks step 1');
     await page.keyboard.press('1');
     await drawBox(58.9, 32.4, 13.0, 45.1);
     await drawBox(65.6, 33.2, 12.5, 48.3);
     await page.keyboard.press('3');
     await drawBox(48.1, 51.7, 37.8, 35.3);
-    await page.getByTestId('submit-task').click();
+    check((await step('objects')) === 'done', 'with boxes drawn, step 1 shows a tick');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter');
     await leftTask(id);
     let d = await detail(P, id);
     const round1 = d.rounds[0].result.objects;
@@ -173,7 +200,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(d.task.status === 'returned' && d.task.workerId === 'wen', 'Sam returned it, and it is still assigned to Wen');
 
     await login('wen');
-    await openNext(P, id, 'Fix the next returned task');
+    await openNext(P, id, 'Fix returned task');
     await imageReady();
     check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Sam's comment");
     await alignedAtWidths(round1, 'rework');
@@ -195,7 +222,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
   // ---------- Audio: Sam marks the turns of a call and writes them down, Wen reviews ----------
   {
     const P = 'call-transcripts';
-    const id = (await setUp(P, 'Sam Rivera', 2))['call-01'];
+    const id = (await setUp(P, 'sam'))['call-01'];
     const key = JSON.parse(readFileSync(projectFile(P, 'data', 'answer-key.json'), 'utf8')).find((k) => k.id === 'call-01');
     const seconds = wavSeconds(projectFile(P, 'media', 'call-01.wav'));
     const ready = () => page.locator('[data-testid=waveform-call][data-ready]').waitFor();
@@ -228,7 +255,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     }
 
     await login('sam');
-    await openNext(P, id, 'Start the next task');
+    await openNext(P, id, 'Start labeling');
     await ready();
     const misheard = "Sure, it's four seven two nine.";
     for (const [i, turn] of key.turns.entries()) {
@@ -261,7 +288,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(d.task.status === 'returned' && d.task.workerId === 'sam', 'Wen returned it, and it is still assigned to Sam');
 
     await login('sam');
-    await openNext(P, id, 'Fix the next returned task');
+    await openNext(P, id, 'Fix returned task');
     await ready();
     check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Wen's comment");
     check((await segmentRows()) === turns1.length, `all ${turns1.length} segments are back`);
@@ -293,11 +320,11 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
   // ---------- Code: Mia judges a function, Kai reviews ----------
   {
     const P = 'code-correctness';
-    const id = (await setUp(P, 'Mia Torres', 2))['fib'];
+    const id = (await setUp(P, 'mia'))['fib'];
     const verdict = (name) => page.getByTestId('control-verdict').getByRole('radio', { name, exact: true });
 
     await login('mia');
-    await openNext(P, id, 'Start the next task');
+    await openNext(P, id, 'Start labeling');
     await verdict('correct').check();
     const first = 'It checks for negative n and adds the last two numbers each step.';
     await page.getByTestId('control-reason').fill(first);
@@ -312,7 +339,7 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
     check(d.task.status === 'returned' && d.task.workerId === 'mia', 'Kai returned it, and it is still assigned to Mia');
 
     await login('mia');
-    await openNext(P, id, 'Fix the next returned task');
+    await openNext(P, id, 'Fix returned task');
     check(flat(await page.getByTestId('rework-banner').innerText()).includes(comment), "the returned task shows Kai's comment");
     const kept = (await verdict('correct').isChecked()) && (await page.getByTestId('control-reason').inputValue()) === first;
     check(kept, "Mia's earlier verdict and reason are filled in");
@@ -335,8 +362,30 @@ await withApp('npm run e2e', async ({ base, chrome }) => {
   await login('ada');
   for (const P of ['street-objects', 'call-transcripts', 'code-correctness']) {
     const card = flat(await page.getByTestId(`todo-${P}`).innerText());
-    check(/^1 of \d+ tasks passed/.test(card), `ada's ${P} card: ${card}`);
+    check(/^1 \/ \d+ passed$/.test(card), `ada's home page, ${P}: ${card}`);
   }
+
+  // ---------- New project: a copy of Street objects with other labels ----------
+  console.log('\nnew project');
+  await page.getByTestId('new-project').click();
+  await page.getByTestId('template-street-objects').click();
+  const editor = page.getByTestId('yaml-editor');
+  const yaml = await editor.inputValue();
+  check(yaml.includes('name: Street objects copy'), 'the copy starts from the Street objects definition');
+  await editor.fill(yaml.replace('labels: [person, car, bicycle, dog]', 'labels: [cat, dog]').replace(/^name: .*$/m, 'name: Street cats'));
+  await page.getByTestId('yaml-ok').waitFor();
+  const chips = await page
+    .locator('[data-testid=preview] [data-testid=labels-objects] button')
+    .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')));
+  check(chips.join() === 'cat,dog', `the preview shows the new labels: ${chips.join(', ')}`);
+  await page.getByTestId('to-data').click();
+  const newId = await page.getByTestId('project-id').inputValue();
+  check(newId === 'street-cats', `the id comes from the name: ${newId}`);
+  await page.getByTestId('create-project').click();
+  await page.waitForURL(new RegExp(`/p/${newId}/admin\\?view=setup$`));
+  await page.getByTestId('import').click();
+  await page.getByTestId('pick-workers').waitFor();
+  check(await page.getByTestId('nav-street-cats').isVisible(), 'the new project is in the sidebar, at its setup');
   check(problems.length === 0, `no page logged an error or warning${problems.length ? `: ${problems.join(' | ')}` : ''}`);
 
   console.log(failed ? `\n${failed} of ${passed + failed} checks failed.` : `\nAll ${passed} checks passed.`);

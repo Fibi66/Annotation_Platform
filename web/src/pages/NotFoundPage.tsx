@@ -1,16 +1,23 @@
-import { Button, Container, Stack, Text, Title } from '@mantine/core';
+import { Button } from '@mantine/core';
+import { IconMapPin } from '@tabler/icons-react';
 import { Link } from 'react-router';
+import { EmptyState, Page } from '../components/ui';
 
 export function NotFoundPage({ message }: { message?: string }) {
   return (
-    <Container size="sm" py="xl">
-      <Stack align="flex-start">
-        <Title order={2}>Page not found</Title>
-        <Text c="dimmed">{message ?? 'There is nothing at this address.'}</Text>
-        <Button component={Link} to="/" variant="light">
-          Back to my projects
-        </Button>
-      </Stack>
-    </Container>
+    <Page>
+      <EmptyState
+        icon={IconMapPin}
+        title="Page not found"
+        actions={
+          <Button component={Link} to="/">
+            Back to home
+          </Button>
+        }
+        testId="not-found"
+      >
+        {message ?? 'There is nothing at this address. It may have moved, or the link is incomplete.'}
+      </EmptyState>
+    </Page>
   );
 }

@@ -1,13 +1,14 @@
-import { Alert, Badge, Button, Card, Group, List, Loader, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Button, Table } from '@mantine/core';
+import { IconChecks, IconInbox, IconPlayerPlay } from '@tabler/icons-react';
 import { Link, useNavigate } from 'react-router';
 import type { ReviewListResponse } from '../../../../shared/api';
 import { useApi } from '../../api';
-import { Instructions, StatusBadge } from '../../components/TaskBits';
-import { formatTime } from '../../labels';
-import { RoleGate, useProject } from '../../project';
-import { plural } from '../../util';
+import { CountBadge, EmptyState, Page, PageSkeleton, Section, StatusBadge } from '../../components/ui';
+import { relativeTime, statusColor } from '../../labels';
+import { ProjectHeader, RoleGate, useProject } from '../../project';
+import { REVIEW_VIEWS, useView } from '../../views';
 
-/** Tasks waiting for review, oldest first, and what I reviewed lately. */
+/** Tasks waiting for review, oldest first, and what I reviewed lately. The sidebar picks the list. */
 export function ReviewListPage() {
   return (
     <RoleGate role="reviewer">
@@ -16,121 +17,132 @@ export function ReviewListPage() {
   );
 }
 
+function Decision({ decision }: { decision: 'pass' | 'fail' }) {
+  return (
+    <span className="status">
+      <span className="status-dot" style={{ background: statusColor(decision === 'pass' ? 'passed' : 'returned') }} />
+      {decision === 'pass' ? 'Passed' : 'Returned'}
+    </span>
+  );
+}
+
 function ReviewList() {
   const { project } = useProject();
   const navigate = useNavigate();
-  const { data, error, loading } = useApi<ReviewListResponse>(`/api/projects/${project.id}/review/tasks`);
-  if (error) return <Alert color="red">{error.message}</Alert>;
-  if (loading && !data) return <Loader />;
-  if (!data) return null;
+  const { data, error } = useApi<ReviewListResponse>(`/api/projects/${project.id}/review/tasks`);
+  const view = useView(REVIEW_VIEWS, data ? 'waiting' : null);
+
+  if (error) {
+    return (
+      <Page>
+        <Alert color="red" variant="light">
+          {error.message}
+        </Alert>
+      </Page>
+    );
+  }
+  if (!data || !view) return <PageSkeleton />;
+
   const next = data.waiting[0];
-  const open = (id: number) => navigate(`/p/${project.id}/review/tasks/${id}`);
+  const path = (id: number) => `/p/${project.id}/review/tasks/${id}`;
+  const count = view === 'waiting' ? data.waiting.length : data.reviewed.length;
 
   return (
-    <Stack gap="lg">
-      <Group justify="space-between">
-        <Text c="dimmed" data-testid="review-summary">
-          {plural(data.waiting.length, 'task')} waiting for review · {data.reviewed.length} reviewed by you
-        </Text>
-        <Button component={Link} to={next ? `/p/${project.id}/review/tasks/${next.id}` : '#'} disabled={!next} data-testid="review-next">
-          {next ? 'Review the oldest task' : 'Nothing to review'}
-        </Button>
-      </Group>
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
-        <Card withBorder padding="md">
-          <Text size="xs" tt="uppercase" fw={700} c="dimmed" mb={4}>
-            What you check
-          </Text>
-          <List size="sm" type="ordered">
-            {project.definition.review.checklist.map((item) => (
-              <List.Item key={item}>{item}</List.Item>
-            ))}
-          </List>
-          <Text size="xs" c="dimmed" mt="xs">
-            Pass needs every item. Returning needs a comment for the worker.
-          </Text>
-        </Card>
-        <Instructions text={project.definition.instructions} />
-      </SimpleGrid>
+    <Page>
+      <ProjectHeader
+        actions={
+          next && (
+            <Button component={Link} to={path(next.id)} size="md" leftSection={<IconPlayerPlay size={18} />} data-testid="review-next">
+              Start reviewing
+            </Button>
+          )
+        }
+      />
 
-      <Stack gap="xs">
-        <Group gap="xs">
-          <Title order={4}>Waiting for review</Title>
-          <Badge variant="light" color="gray">
-            {data.waiting.length}
-          </Badge>
-        </Group>
-        {data.waiting.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            Nothing is waiting. Submitted tasks show up here.
-          </Text>
-        ) : (
-          <Card withBorder padding={0}>
-            <Table highlightOnHover data-testid="review-queue">
+      <Section
+        title={view === 'waiting' ? 'To review' : 'Reviewed'}
+        actions={count > 0 && <CountBadge count={count} />}
+        flush
+        testId="review-list"
+      >
+        {view === 'waiting' &&
+          (data.waiting.length ? (
+            <Table className="data-table" data-testid="review-queue">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Task</Table.Th>
+                  <Table.Th w={90}>Task</Table.Th>
                   <Table.Th>Item</Table.Th>
                   <Table.Th>Worker</Table.Th>
                   <Table.Th>Round</Table.Th>
                   <Table.Th>Submitted</Table.Th>
+                  <Table.Th w={90} />
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {data.waiting.map((task) => (
-                  <Table.Tr key={task.id} onClick={() => open(task.id)} style={{ cursor: 'pointer' }} data-testid={`queue-row-${task.id}`}>
-                    <Table.Td>#{task.id}</Table.Td>
-                    <Table.Td>{task.itemId}</Table.Td>
+                  <Table.Tr key={task.id} data-clickable onClick={() => navigate(path(task.id))} data-testid={`queue-row-${task.id}`}>
+                    <Table.Td fw={500} className="tnum">
+                      #{task.id}
+                    </Table.Td>
+                    <Table.Td>
+                      <span className="mono">{task.itemId}</span>
+                    </Table.Td>
                     <Table.Td>{task.workerName}</Table.Td>
-                    <Table.Td>{task.round > 1 ? <Badge color="orange" variant="light">round {task.round}</Badge> : task.round}</Table.Td>
-                    <Table.Td>{formatTime(task.updatedAt)}</Table.Td>
+                    <Table.Td className="tnum">{task.round}</Table.Td>
+                    <Table.Td c="dimmed">{relativeTime(task.updatedAt)}</Table.Td>
+                    <Table.Td ta="right">
+                      <Button component={Link} to={path(task.id)} size="compact-sm" variant="default" onClick={(e) => e.stopPropagation()}>
+                        Review
+                      </Button>
+                    </Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
             </Table>
-          </Card>
-        )}
-      </Stack>
+          ) : (
+            <EmptyState icon={IconInbox} title="Nothing to review" compact testId="queue-empty" />
+          ))}
 
-      {data.reviewed.length > 0 && (
-        <Stack gap="xs">
-          <Title order={4}>Reviewed by you</Title>
-          <Card withBorder padding={0}>
-            <Table highlightOnHover data-testid="reviewed-by-me">
+        {view === 'reviewed' &&
+          (data.reviewed.length ? (
+            <Table className="data-table" data-testid="reviewed-by-me">
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th>Task</Table.Th>
+                  <Table.Th w={90}>Task</Table.Th>
                   <Table.Th>Item</Table.Th>
                   <Table.Th>Worker</Table.Th>
                   <Table.Th>Round</Table.Th>
                   <Table.Th>Your decision</Table.Th>
                   <Table.Th>Now</Table.Th>
-                  <Table.Th>When</Table.Th>
+                  <Table.Th>Reviewed</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {data.reviewed.map((row) => (
-                  <Table.Tr key={`${row.taskId}:${row.round}`} onClick={() => open(row.taskId)} style={{ cursor: 'pointer' }}>
-                    <Table.Td>#{row.taskId}</Table.Td>
-                    <Table.Td>{row.itemId}</Table.Td>
+                  <Table.Tr key={`${row.taskId}:${row.round}`} data-clickable onClick={() => navigate(path(row.taskId))}>
+                    <Table.Td fw={500} className="tnum">
+                      #{row.taskId}
+                    </Table.Td>
+                    <Table.Td>
+                      <span className="mono">{row.itemId}</span>
+                    </Table.Td>
                     <Table.Td>{row.workerName}</Table.Td>
-                    <Table.Td>{row.round}</Table.Td>
+                    <Table.Td className="tnum">{row.round}</Table.Td>
                     <Table.Td>
-                      <Badge color={row.decision === 'pass' ? 'green' : 'red'} variant="light">
-                        {row.decision === 'pass' ? 'Passed' : 'Returned'}
-                      </Badge>
+                      <Decision decision={row.decision} />
                     </Table.Td>
                     <Table.Td>
-                      <StatusBadge status={row.status} />
+                      <StatusBadge status={row.status} testId={`now-${row.taskId}`} />
                     </Table.Td>
-                    <Table.Td>{formatTime(row.reviewedAt)}</Table.Td>
+                    <Table.Td c="dimmed">{relativeTime(row.reviewedAt)}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
             </Table>
-          </Card>
-        </Stack>
-      )}
-    </Stack>
+          ) : (
+            <EmptyState icon={IconChecks} title="No reviews yet" compact testId="reviewed-empty" />
+          ))}
+      </Section>
+    </Page>
   );
 }

@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createApp } from '../server/app';
+import { makeSessionToken, SESSION_COOKIE, SHORT_SESSION_MS } from '../server/auth';
 import type { AppContext } from '../server/context';
 import { openDb } from '../server/db';
 import { loadRegistry } from '../server/projects/registry';
@@ -13,7 +15,10 @@ export const REPO_PROJECTS = path.resolve(import.meta.dirname, '..', 'projects')
 export interface TestServer {
   ctx: AppContext;
   base: string;
+  /** A client signed in as this user, or signed out without one. */
   as: (userId?: string) => Client;
+  /** A valid session cookie for this user, for requests made with fetch. */
+  cookie: (userId: string) => string;
   close: () => Promise<void>;
 }
 
@@ -23,11 +28,11 @@ export type Client = (
   body?: unknown,
 ) => Promise<{ status: number; body: any; headers: Headers }>;
 
-/** Start the API on a free port with an in-memory database. */
-export async function startServer(projectsDir = REPO_PROJECTS): Promise<TestServer> {
+/** Start the API on a free port with an in-memory database. New projects go to `createdDir`, if given. */
+export async function startServer(projectsDir = REPO_PROJECTS, createdDir: string | null = null): Promise<TestServer> {
   const db = openDb(':memory:');
   let clock = Date.UTC(2026, 11, 12, 9, 0, 0);
-  const ctx: AppContext = { db, registry: loadRegistry(projectsDir, db), now: () => clock++ };
+  const ctx: AppContext = { db, registry: loadRegistry(projectsDir, db, createdDir), now: () => clock++, secret: randomBytes(32) };
   const app = createApp(ctx);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -35,7 +40,8 @@ export async function startServer(projectsDir = REPO_PROJECTS): Promise<TestServ
   return {
     ctx,
     base,
-    as: (userId) => client(base, userId),
+    as: (userId) => client(base, userId ? sessionCookie(ctx, userId) : undefined),
+    cookie: (userId) => sessionCookie(ctx, userId),
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());
@@ -44,10 +50,15 @@ export async function startServer(projectsDir = REPO_PROJECTS): Promise<TestServ
   };
 }
 
-export function client(base: string, userId?: string): Client {
+/** Tests sign in by making the cookie the server would set; tests/session.test.ts covers signing in with a password. */
+export function sessionCookie(ctx: AppContext, userId: string): string {
+  return `${SESSION_COOKIE}=${makeSessionToken(ctx, userId, SHORT_SESSION_MS)}`;
+}
+
+export function client(base: string, cookie?: string): Client {
   return async (method, url, body) => {
     const headers: Record<string, string> = {};
-    if (userId) headers.cookie = `uid=${userId}`;
+    if (cookie) headers.cookie = cookie;
     if (body !== undefined) headers['content-type'] = 'application/json';
     const res = await fetch(base + url, {
       method,

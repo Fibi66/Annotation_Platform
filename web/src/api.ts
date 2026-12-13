@@ -28,7 +28,8 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   const data = (await res.json().catch(() => null)) as unknown;
   if (!res.ok) {
     const err = (data as ApiErrorBody | null)?.error;
-    if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    // A wrong password is a 401 too, but it does not end a session.
+    if (res.status === 401 && path !== '/api/session') window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     throw new ApiError(res.status, err?.code ?? 'error', err?.message ?? res.statusText, err?.issues);
   }
   return data as T;

@@ -1,12 +1,14 @@
-import { Center, Loader } from '@mantine/core';
-import { Navigate, Outlet, createBrowserRouter } from 'react-router';
+import { Center, Loader, Stack } from '@mantine/core';
+import { Navigate, Outlet, createBrowserRouter, useLocation } from 'react-router';
 import { Shell } from './components/Shell';
+import { Logo } from './components/ui';
 import { LeaveGuardProvider } from './leave-guard';
 import { AdminPage } from './pages/admin/AdminPage';
 import { AdminTaskPage } from './pages/admin/AdminTaskPage';
+import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { NewProjectPage } from './pages/NewProjectPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { PortalPage } from './pages/PortalPage';
 import { ReviewListPage } from './pages/review/ReviewListPage';
 import { ReviewTaskPage } from './pages/review/ReviewTaskPage';
 import { WorkListPage } from './pages/work/WorkListPage';
@@ -24,17 +26,36 @@ function Root() {
   );
 }
 
-/** Pages behind sign-in. The header with the user switcher is part of the shell. */
+function Starting() {
+  return (
+    <Center h="100vh">
+      <Stack align="center" gap="md">
+        <Logo size={32} />
+        <Loader size="sm" color="gray" />
+      </Stack>
+    </Center>
+  );
+}
+
+/** Where to go after signing in: the page that sent the user here, or home. */
+export interface SignInState {
+  from?: string;
+  signedOut?: boolean;
+}
+
+/**
+ * Pages behind sign-in. Anyone signed out goes to /login and, unless they signed out on purpose,
+ * comes back to the same page after.
+ */
 function SignedIn() {
-  const { user, loading } = useSession();
-  if (loading) {
-    return (
-      <Center h="100vh">
-        <Loader />
-      </Center>
-    );
+  const { user, loading, signedOut } = useSession();
+  const location = useLocation();
+  if (loading) return <Starting />;
+  if (!user) {
+    const from = location.pathname + location.search;
+    const state: SignInState = signedOut ? { signedOut } : { from: from === '/' ? undefined : from };
+    return <Navigate to="/login" replace state={state} />;
   }
-  if (!user) return <Navigate to="/login" replace />;
   return (
     <Shell>
       <Outlet />
@@ -42,15 +63,25 @@ function SignedIn() {
   );
 }
 
+/** The sign-in page is only for people who are signed out. */
+function SignedOut() {
+  const { user, loading } = useSession();
+  const location = useLocation();
+  if (loading) return <Starting />;
+  if (user) return <Navigate to={(location.state as SignInState | null)?.from ?? '/'} replace />;
+  return <Outlet />;
+}
+
 export const router = createBrowserRouter([
   {
     element: <Root />,
     children: [
-      { path: '/login', element: <LoginPage /> },
+      { element: <SignedOut />, children: [{ path: '/login', element: <LoginPage /> }] },
       {
         element: <SignedIn />,
         children: [
-          { path: '/', element: <PortalPage /> },
+          { path: '/', element: <HomePage /> },
+          { path: '/new', element: <NewProjectPage /> },
           {
             path: '/p/:pid',
             element: <ProjectLayout />,

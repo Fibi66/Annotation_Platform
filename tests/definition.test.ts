@@ -234,16 +234,26 @@ describe('users.yaml', () => {
     throw new Error('expected loadUsers to throw');
   }
 
+  const ADA = '  - { id: ada, name: Ada Park, email: ada@example.com }\n';
+
   it('stops with line and column when an entry is broken', () => {
-    expect(issuesOf('users:\n  - { id: ada, name: Ada Park }\n  - { id: Sam }\n')).toEqual([
+    expect(issuesOf(`users:\n${ADA}  - { id: Sam, email: sam }\n`)).toEqual([
       'projects/users.yaml:3:5 users[1].name: required field is missing',
       'projects/users.yaml:3:11 users[1].id: use lowercase letters, digits, "-" and "_", starting with a letter',
+      'projects/users.yaml:3:23 users[1].email: must be an email address, like ada@example.com',
     ]);
   });
 
-  it('stops on a duplicate user id', () => {
-    expect(issuesOf('users:\n  - { id: ada, name: Ada Park }\n  - { id: ada, name: Another Ada }\n')).toEqual([
+  it('stops on a duplicate user id or email', () => {
+    expect(issuesOf(`users:\n${ADA}  - { id: ada, name: Another Ada, email: ADA@example.com }\n`)).toEqual([
       'projects/users.yaml:3:11 users[1].id: duplicate user id "ada"',
+      'projects/users.yaml:3:42 users[1].email: duplicate email "ADA@example.com"',
+    ]);
+  });
+
+  it('stops on a password that is not a hash', () => {
+    expect(issuesOf('users:\n  - { id: ada, name: Ada Park, email: ada@example.com, password: hunter22 }\n')).toEqual([
+      'projects/users.yaml:2:66 users[0].password: must be a password hash; set it with npm run set-password',
     ]);
   });
 

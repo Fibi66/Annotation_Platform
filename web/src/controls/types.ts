@@ -8,4 +8,6 @@ export interface ValueControlProps<D extends ValueControlDef = ValueControlDef> 
   error?: string;
   /** Overrides the control's title, e.g. inside a region. */
   label?: string;
+  /** No title or hint of its own: a numbered step around it shows them. */
+  bare?: boolean;
 }

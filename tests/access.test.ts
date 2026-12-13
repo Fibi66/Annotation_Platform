@@ -18,12 +18,6 @@ describe('portal and project access', () => {
     expect(mia.body.projects).toContainEqual(expect.objectContaining({ id: 'code-correctness', role: 'worker' }));
   });
 
-  it('shows memberships on the sign-in list', async () => {
-    const res = await server.as()('GET', '/api/session');
-    const kai = res.body.users.find((u: { id: string }) => u.id === 'kai');
-    expect(kai.memberships).toContainEqual({ projectId: 'code-correctness', projectName: 'Code correctness', role: 'reviewer' });
-  });
-
   it('gives members the definition, the version and their role', async () => {
     const res = await server.as('kai')('GET', '/api/projects/code-correctness');
     expect(res.status).toBe(200);

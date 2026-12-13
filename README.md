@@ -1,9 +1,10 @@
-# Annotation Platform Builder
+# Markframe
 
-Describe an annotation project in one YAML file, put it in a folder next to its data, and the app
-turns it into a working annotation platform. The admin gets a page to import items and hand out
-tasks. Workers get a workspace built from the definition. Reviewers get a queue where they pass work
-or send it back to the same worker with a comment.
+Describe an annotation project in one YAML file, put it in a folder next to its data, and Markframe
+turns it into a working annotation platform. The admin gets a guided setup to import the items and
+hand out tasks. Workers get a workspace built from the definition, with one numbered step per
+answer. Reviewers pass work or send it back to the same worker with a comment. Admins can also write
+a new project in the app, with the definition checked and previewed as they type.
 
 Every platform made this way gets a team workflow of the kind Label Studio keeps for its paid
 editions: roles checked on every request, task assignment, a review step that returns failed work
@@ -32,7 +33,8 @@ You need Node.js 22.22 or newer (24 LTS recommended) and npm.
 npm start
 ```
 
-The first run installs the dependencies. Then open http://localhost:3000. To use another port:
+The first run installs the dependencies. Then open http://localhost:3000 and sign in with one of the
+[demo accounts](#demo-accounts). To use another port:
 
 ```bash
 PORT=3100 npm start
@@ -41,41 +43,50 @@ PORT=3100 npm start
 It all runs in one Node process. Tasks and answers go to a SQLite file, `storage/app.db`. The images
 and audio are in the repo, so nothing is fetched from the internet while it runs.
 
-Sign in by clicking a name. There are no passwords in this demo (see [Limits](#limits-and-assumptions)).
-The portal lists your projects, your role in each one and what is waiting for you.
+**Home** lists your projects, your role in each one, what is waiting for you and a button for the
+next step. In the sidebar, each project opens into its lists: *Returned*, *To do* and *Submitted* for
+a worker, *To review* and *Reviewed* for a reviewer, and *Setup*, *Progress*, *Tasks* and
+*Definition* for an admin.
 
 ### Try the whole loop
 
-1. Sign in as **Ada** (admin) and open *Call transcripts*. Click **Import**, then **Create tasks**.
-   On the **Tasks** tab, tick a few tasks and assign them to Sam.
-2. Switch user to **Sam** (worker) and click **Start the next task**. For each turn, pick *caller* or
-   *agent* (or press 1 or 2). Click the waveform where the turn starts and press **Mark start** (or `[`),
-   then click where it ends and press **Mark end** (or `]`). Dragging across the waveform works too.
-   Type what was said. Then **Submit**.
-3. Switch to **Wen** (reviewer) and open the next task in the queue. Tick the checklist items the
-   answer gets right, write a comment and click **Return to worker**.
-4. Back as Sam, the task is first in the list (**Fix the next returned task**). It opens with Wen's
-   comment and Sam's earlier answer filled in. Fix it and submit again.
-5. As Wen, the page now says what changed since the last round. Click **Pass**.
-6. As Ada, the **Overview** tab shows progress and pass rates. Each task's page shows every round,
-   every review and every event.
+1. Sign in as **ada@example.com** (admin). On Home, click **Set up** next to *Call transcripts*.
+   Click **Import 6 items**, which also makes a task for each item. Untick Lin Chen so that only Sam
+   Rivera is ticked, and click **Assign 6 tasks**.
+2. Sign out (the menu under your name, top right) and sign in as **sam@example.com** (worker). Click
+   **Start labeling**. For each turn, pick *caller* or *agent* (or press 1 or 2). Click the waveform
+   where the turn starts and press **Mark start** (or `[`), then click where it ends and press
+   **Mark end** (or `]`). Dragging across the waveform works too. Type what was said. The step ticks
+   once every turn has its words. Then click **Submit** (or press ⌘ Enter, or Ctrl Enter on
+   Windows).
+3. Sign in as **wen@example.com** (reviewer) and click **Start reviewing**. Tick the checklist items
+   the answer gets right, write what Sam should fix, and click **Return to Sam**.
+4. Back as Sam, click **Fix returned**. The task opens with Wen's comment and Sam's earlier answer
+   filled in. Fix it and click **Submit again**.
+5. As Wen, the page now says what changed since the last round. Tick every item and click **Pass**.
+6. As Ada, **Progress** shows how far the project is and each worker's pass rate. Under **Tasks**,
+   each task's page shows every round, every review and every event.
 
-The other projects work the same way. The table below shows who does what in each.
+The other projects work the same way. To make a project of your own, click **New project** on Home
+(see [Creating a new project](#creating-a-new-project)).
 
-## Sample users
+## Demo accounts
 
-Everyone is listed once in [`projects/users.yaml`](projects/users.yaml). Each project's
-`project.yaml` gives people their roles, so one person can have different roles in different
-projects: Sam works on calls and reviews photos, and Wen does the opposite.
+Every account below has the password **`label-demo-2026`**. Everyone is listed once in
+[`projects/users.yaml`](projects/users.yaml), which keeps only a scrypt hash of each password. Each
+project's `project.yaml` gives people their roles, so one person can have different roles in
+different projects: Sam works on calls and reviews photos, and Wen does the opposite.
 
-| User | Call transcripts | Street objects | Code correctness | LLM answer rating |
+| Account | Call transcripts | Street objects | Code correctness | LLM answer rating |
 | --- | --- | --- | --- | --- |
-| Ada Park | admin | admin | admin | admin |
-| Sam Rivera | worker | reviewer | | |
-| Wen Li | reviewer | worker | | |
-| Lin Chen | worker | worker | worker | |
-| Kai Novak | | reviewer | reviewer | reviewer |
-| Mia Torres | | | worker | worker |
+| Ada Park, `ada@example.com` | admin | admin | admin | admin |
+| Sam Rivera, `sam@example.com` | worker | reviewer | | |
+| Wen Li, `wen@example.com` | reviewer | worker | | |
+| Lin Chen, `lin@example.com` | worker | worker | worker | |
+| Kai Novak, `kai@example.com` | | reviewer | reviewer | reviewer |
+| Mia Torres, `mia@example.com` | | | worker | worker |
+
+To change a password, run `npm run set-password -- <email>` and restart the server.
 
 ## System design
 
@@ -86,8 +97,9 @@ from `/media/:pid/…`. Every route under a project first checks the user's role
 services in `server/services/` are the workflow engine. They make every change, each in one
 transaction, so a task's new status, the answer or review behind it and the event that logs it are
 written together or not at all. SQLite keeps the tasks and answers. The project folders keep the
-definitions and media, and the server reads them at startup. The numbers follow one task, and the
-list under the picture gives the calls each step makes.
+definitions and media (`projects/`, and `storage/projects/` for those made in the app), and the
+server reads them at startup. The numbers follow one task, and the list under the picture gives the
+calls each step makes.
 
 ### The team workflow Label Studio keeps for its paid editions
 
@@ -99,19 +111,19 @@ all of it without code. Where this version is simpler, the table says so.
 | Feature<br><sub>Label Studio editions that have it</sub> | How it works here | API and code |
 | --- | --- | --- |
 | **Project roles, checked on every request**<br><sub>Starter Cloud, Enterprise</sub> | Each `project.yaml` names its admins, workers and reviewers, so one person can have different roles in different projects. Every route under a project looks up the caller's role first: 401 if nobody is signed in, 403 for the wrong role. Hiding buttons in the pages is only a convenience. | `projectAccess()` in `server/access.ts` |
-| **Project membership**<br><sub>Starter Cloud, Enterprise</sub> | The portal lists only your projects, with your role in each and what is waiting for you. | `GET /api/portal` |
-| **Assign tasks**<br><sub>Starter Cloud, Enterprise</sub> | The admin ticks tasks and picks a worker. A task can move to another worker until its first submit. After that it stays with the worker who did it. | `POST …/admin/assign`<br>`server/services/admin.ts` |
+| **Project membership**<br><sub>Starter Cloud, Enterprise</sub> | Home and the sidebar list only your projects, with your role in each, what is waiting for you and the next step. | `GET /api/portal` |
+| **Assign tasks**<br><sub>Starter Cloud, Enterprise</sub> | The admin's setup splits the open tasks evenly among the workers the admin ticks, and the task list gives ticked tasks to one worker. A task can move to another worker until its first submit. After that it stays with the worker who did it. | `POST …/admin/assign`<br>`server/services/admin.ts` |
 | **Reviewer workflow**<br><sub>Starter Cloud (limited), Enterprise</sub> | *Simpler here:* each project has one review queue, oldest first, shared by its reviewers. Tasks are not assigned to a particular reviewer. | `GET …/review/tasks` |
 | **Failed work goes back to the same worker**<br><sub>Not a row on that page; the brief asks for it</sub> | A pass needs every checklist item ticked, and a return needs a comment. The returned task keeps its worker, comes first in that worker's list, and opens with the comment and the last answer. | `POST …/review/tasks/:tid`<br>`server/services/review.ts` |
 | **Comments**<br><sub>Starter Cloud, Enterprise</sub> | *Simpler here:* each review keeps one comment and the checklist items left unticked. There are no threads and no notifications. | `reviews.comment`<br>`reviews.failed_checks` |
-| **Simplified annotator interface**<br><sub>Starter Cloud, Enterprise</sub> | Workers see only their own tasks, and one button opens the next one, returned tasks first. | `GET …/work/tasks` |
+| **Simplified annotator interface**<br><sub>Starter Cloud, Enterprise</sub> | Workers see only their own tasks, and one button opens the next one, returned tasks first. Each answer is a numbered step that ticks when it is complete. | `GET …/work/tasks` |
 | **Annotation history**<br><sub>Starter Cloud, Enterprise</sub> | Each submit adds a round and never overwrites the one before. The reviewer sees what changed since the last round, and the admin sees every round with its review. | `annotations` table<br>`GET …/tasks/:tid` |
 | **Project dashboard**<br><sub>Enterprise</sub> | Progress (passed tasks out of all tasks), the pass rate of all reviews, and the number of tasks in each status. | `GET …/admin/overview` |
 | **Annotator performance**<br><sub>Enterprise</sub> | *Simpler here:* for each worker, the tasks assigned, waiting, returned and passed, and the pass rate. No time tracking and no agreement scores. | `server/services/stats.ts` |
 | **Activity log**<br><sub>Enterprise</sub> | Every change adds an event in the same transaction: who did what, the status before and after, and details such as the round. The admin's task page shows them as a timeline. | `events` table |
 
-`…` stands for `/api/projects/:pid`. Not built: real sign-in and single sign-on, notifications,
-assigning reviewers, and quality checks such as agreement scores (see
+`…` stands for `/api/projects/:pid`. Not built: single sign-on, invitations and password resets,
+notifications, assigning reviewers, and quality checks such as agreement scores (see
 [Limits](#limits-and-assumptions)).
 
 ### The review loop, request by request
@@ -150,11 +162,11 @@ points at the round it judged, and the events give the whole timeline.
 
 ### From a YAML file to pages
 
-A project is a folder under `projects/`. When the server starts, it reads every folder, checks each
-definition and serves it. Nothing is generated: the pages read the definition when they load and
-build the workspace from a small set of parts. There is a view for each kind of object (image,
-audio, text or code) and an input for each kind of control (boxes, time segments, single choice,
-free text).
+A project is a folder under `projects/`, or under `storage/projects/` when it was made in the app.
+When the server starts, it reads every folder, checks each definition and serves it. Nothing is
+generated: the pages read the definition when they load and build the workspace from a small set of
+parts. There is a view for each kind of object (image, audio, text or code) and an input for each
+kind of control (boxes, time segments, single choice, free text).
 
 From the controls, the app works out what one answer must look like. The browser checks an answer
 before it is sent and points at the field that is missing or wrong. The server checks it again with
@@ -166,8 +178,8 @@ the same code and refuses anything that does not fit.
 
 | Field | Meaning |
 | --- | --- |
-| `name`, `description` | Shown on the portal card and at the top of every page |
-| `instructions` | Shown above every task (optional) |
+| `name`, `description` | Shown at the top of the project's lists (the name also on Home and in the sidebar) |
+| `instructions` | Opened with **Guidelines** on every task page (optional) |
 | `data.file` | The items, relative to the folder: a YAML or JSON list, or JSONL. Every item has a unique `id`. JSONL reads fastest, so use it for thousands of items. |
 | `members` | User ids for `admin`, `worker` and `reviewer` |
 | `objects` | What the worker sees: `image`, `audio` or `text`, each bound to a field of the item with `value: $field`. A text object with `language: python` is shown as code with line numbers. |
@@ -215,7 +227,7 @@ An answer to that project looks like this:
 }
 ```
 
-The admin's **Definition** tab shows the YAML and its version. It also shows the JSON Schema of an
+The admin's **Definition** page shows the YAML and its version. It also shows the JSON Schema of an
 answer, with the rules JSON Schema cannot express listed under it (such as *end > start*), and you
 can download the schema.
 
@@ -228,13 +240,29 @@ the server first).
 
 ## Creating a new project
 
+**In the app.** Any project admin can click **New project** on Home, or **+** next to *Projects* in
+the sidebar, and go through three steps:
+
+1. **Start from** a copy of a project you run, or from *Blank*, a small text project.
+2. **Definition**: edit `project.yaml`. It is checked as you type, with the line of each problem,
+   and next to it is a preview of the workspace a worker will get, filled with the first item.
+3. **Items**: keep the items of the project you copied, or paste your own in the format of the data
+   file. Check the project id, which comes from the name, and click **Create project**.
+
+The new project opens at its setup. It is saved in `storage/projects/<id>/`, which git ignores (set
+`NEW_PROJECTS_DIR` to save it elsewhere), so the sample projects in `projects/` never change, and the
+server loads it again whenever it starts. A copy keeps the media files of the project it came from.
+Other images and audio can only be linked by `https://` URL, because there is no file upload yet.
+
+**As a folder.** This is how the four sample projects were made:
+
 1. Make a folder `projects/<id>`. The folder name becomes the project id in the URLs.
 2. Put the items in `data/items.yaml` (or `.json` / `.jsonl`), and any images or audio in `media/`.
    In the items, refer to media by path inside the folder (`media/photo-01.jpg`) or by an `https://` URL.
 3. Write `project.yaml`.
 4. Run `npm run check` and fix each problem it reports, until it says *Everything looks good*.
 5. Restart `npm start`.
-6. Sign in as the project's admin, then click **Import** and **Create tasks**, and assign the tasks.
+6. Sign in as the project's admin and click **Set up** next to the project on Home.
 
 No code is written at any step. A small example:
 
@@ -280,7 +308,7 @@ llm-rating        1 problem
 
 A typo in a field name is reported the same way (`controls[0].colour: unknown field "colour"`).
 The server runs the same checks at startup. It skips a broken project, keeps the others running, and
-lists what failed on the sign-in page. Items are checked again when the admin imports them. An item
+lists what failed on Home. Items are checked again when the admin imports them. An item
 that lacks a field an object needs, or names a media file that is missing, is skipped with the
 reason. The rest are imported. Import adds new ids only and never overwrites an item it already has.
 
@@ -336,22 +364,26 @@ clone run `npm start` once (or `npm install`) before the others.
 | Command | What it does |
 | --- | --- |
 | `npm start` | Installs dependencies on the first run, then starts the app (`PORT`, default 3000) |
-| `npm run check` | Checks `users.yaml`, every `project.yaml` and every data file, and exits with 1 if anything is wrong. It also warns when a definition no longer matches the tasks it already has. |
+| `npm run check` | Checks `users.yaml` and every project with its data file, both in `projects/` and the ones made in the app, and exits with 1 if anything is wrong. It also warns when a definition no longer matches the tasks it already has. |
 | `npm run reset` | Deletes the local database (`storage/app.db`). Stop the server first. |
+| `npm run set-password -- <email>` | Asks for a new password without showing it and keeps its scrypt hash in `users.yaml`. `--all` gives every user the same password. Restart the server afterwards. |
 | `npm test` | Runs the test suite (Vitest) |
 | `npm run typecheck` | Type-checks the server, shared and web code |
-| `npm run e2e` | Starts a throwaway copy of the app and uses it in Chrome: in the image, audio and code projects, one task goes from assignment through submit, return, fix and pass. Prints every check and exits with 1 if any fails. Needs Google Chrome. |
+| `npm run e2e` | Starts a throwaway copy of the app and uses it in Chrome: it signs in through the form, the admin sets up the image, audio and code projects, and in each one a task goes through submit, return, fix and pass. Last, it makes a new project. Prints every check and exits with 1 if any fails. Needs Google Chrome. |
 | `npm run load-test` | Builds 50 projects with 19,800 tasks in a temporary folder, drives them through the HTTP routes as their admins, workers and reviewers, and prints how long each kind of request took. Your projects and database are not touched. Takes about a minute. See [Load test](#load-test). |
 | `npm run screenshots` | Starts a throwaway copy of the app, puts tasks into different states and saves the images below to `docs/screenshots/`. Needs Google Chrome. |
 | `npm run make-audio -- projects/<id>` | Rebuilds the synthetic calls from `dialogues.yaml`. macOS only, and only needed to change the calls. |
 
 ## Screenshots
 
-The portal shows Sam's role and what is waiting in each of Sam's projects:
+The sign-in page, and Home for Sam, who works on calls and reviews photos:
 
-![Portal](docs/screenshots/portal.png)
+![Sign-in page](docs/screenshots/sign-in.png)
 
-A worker fixing a returned call sees the reviewer's comment and the speaker turns from the last round:
+![Home](docs/screenshots/home.png)
+
+A worker fixing a returned call sees the reviewer's comment and the speaker turns from the last
+round. Each answer on the right is a numbered step that ticks when it is complete:
 
 ![A worker fixing a returned audio task](docs/screenshots/audio-worker.png)
 
@@ -359,7 +391,8 @@ A returned photo shows the comment and the boxes from the last round in the same
 
 ![Image task returned to the worker](docs/screenshots/image-worker.png)
 
-The reviewer sees the same boxes, read-only, with the checklist:
+The reviewer sees the same boxes, read-only, ticks the checklist and writes a comment. **Pass** waits
+until every item is ticked:
 
 ![Image review](docs/screenshots/image-review.png)
 
@@ -369,21 +402,29 @@ The code project as a worker, and as a reviewer:
 
 ![Code review](docs/screenshots/code-review.png)
 
-The admin's overview, one task's full history, and the definition with its JSON Schema:
+The admin's setup and progress, one task's full history, and the definition with its JSON Schema:
 
-![Admin overview](docs/screenshots/admin-overview.png)
+![Admin setup](docs/screenshots/admin-setup.png)
+
+![Admin progress](docs/screenshots/admin-progress.png)
 
 ![Task history](docs/screenshots/task-history.png)
 
-![Definition tab](docs/screenshots/definition.png)
+![Definition](docs/screenshots/definition.png)
+
+A new project copied from *Street objects*, with the labels changed to cat and dog. The preview
+follows the YAML as it is typed:
+
+![New project](docs/screenshots/new-project.png)
 
 ## Architecture
 
 ```text
 projects/      one folder per project, plus users.yaml
+storage/       app.db and the projects made in the app (git ignores it)
 shared/        definition schema, control library, answer schema, API types (used by both sides)
-server/        Express app: project loader, task services, routes, SQLite
-web/src/       React pages (portal, admin, work, review), object views, controls
+server/        Express app: sign-in, project loader, task services, routes, SQLite
+web/src/       React pages (sign-in, home, new project, admin, work, review), object views, controls
 scripts/       start, reset, e2e, screenshots, load-test, make-audio
 tests/         Vitest tests
 docs/          one-pager, screenshots, diagrams (node docs/diagrams/make.mjs redraws them)
@@ -401,22 +442,28 @@ docs/          one-pager, screenshots, diagrams (node docs/diagrams/make.mjs red
   [Data model](#data-model).
 - **Roles on every request.** The server checks the user's role in that project before every read
   and write. Workers only see their own tasks, and reviewers share one queue per project.
+- **Sign-in.** Passwords are checked against scrypt hashes, and the session is an HMAC-signed
+  cookie, so the server keeps no session table. After five wrong passwords for one email, that email
+  is locked for up to ten minutes.
 
 ## Tests
 
-`npm test` covers definition errors and their positions, the checks on answers (including
-per-region values), import, assignment, submitting, review and rework, conflicts between two tabs,
-role checks, media files and the JSON Schema export. It also walks every folder in `projects/`: each
-definition must load without problems and every item in its data file must be importable, so a new
-project is tested without changing the tests. `npm run typecheck` must also pass.
+`npm test` covers sign-in and sessions, definition errors and their positions, the checks on
+answers (including per-region values), import, assignment, submitting, review and rework, conflicts
+between two tabs, role checks, media files, making a project in the app and the JSON Schema export.
+It also walks every folder in `projects/`: each definition must load without problems and every item
+in its data file must be importable, so a new project is tested without changing the tests.
+`npm run typecheck` must also pass.
 
 `npm run e2e` uses the real pages in Chrome, against a throwaway copy of the app with its own
-database, so your local data is not touched. In each of the image, audio and code projects, the admin
-imports the items, creates tasks and assigns two of them. Then one task goes through submit, return
-with a comment, fix and pass, done by that project's own worker and reviewer. Along the way it checks
-that boxes stay on the photo at three window widths, that a returned audio task comes back with
-every segment and its transcript, and that no page logs an error. It takes about 20 seconds, and
-it also passes on a fresh clone.
+database, so your local data is not touched. It signs in through the form, after checking that a
+wrong password is refused. In each of the image, audio and code projects, the admin goes through the
+setup, which imports the items and gives every task to that project's worker. Then one task goes
+through submit, return with a comment, fix and pass, done by the project's own worker and reviewer.
+Along the way it checks that each step ticks once it is answered, that boxes stay on the photo at
+three window widths, that a returned audio task comes back with every segment and its transcript,
+and that no page logs an error. Last, it makes a new project from a copy and checks that the preview
+follows the edited labels. It takes about 20 seconds, and it also passes on a fresh clone.
 
 ## Load test
 
@@ -433,13 +480,13 @@ On an Apple M3 Pro laptop:
 | --- | --- | --- | --- |
 | Worker submits a task (11,960 times) | 0.7 ms | 1.0 ms | 1 kB |
 | Task page with two rounds and the full history | 2.4 ms | 6.9 ms | 2 kB |
-| Worker's portal, in 50 projects | 2.4 ms | 2.8 ms | 11 kB |
+| Worker's home page, in 50 projects | 2.4 ms | 2.8 ms | 13 kB |
 | Reviewer passes or returns a task (13,980 times) | 2.8 ms | 7.6 ms | 1 kB |
 | Worker's task list, 5,000 tasks | 10 ms | 12 ms | 614 kB |
 | Reviewer's queue, 10,000 waiting | 18 ms | 28 ms | 1.2 MB |
 | Admin overview, 10,000 tasks | 45 ms | 51 ms | 1 kB |
 | Admin task list, 10,000 tasks | 60 ms | 66 ms | 1.4 MB |
-| Admin's portal, 50 projects | 64 ms | 71 ms | 12 kB |
+| Admin's home page, 50 projects | 64 ms | 71 ms | 15 kB |
 
 Importing the 10,000 items took 80 ms, creating their tasks 139 ms, and assigning 5,000 of them in
 one call 143 ms. All 500 submits sent at once were saved, the last within 211 ms. At the end the
@@ -455,7 +502,7 @@ Nothing here is slow enough for a person to notice. These are the parts that gro
   review takes longer than a submit. An index on project, status and time, read with `LIMIT 1`,
   takes 0.01 ms.
 - **The overview is worked out again on every request.** That includes reading and checking the
-  data file, about 26 ms of the 45. The admin's portal does it for every project the admin runs.
+  data file, about 26 ms of the 45. The admin's home page does it for every project the admin runs.
   With the same 10,000 items in a YAML file, the overview took 169 ms. Keeping the counts up to
   date as tasks change, and checking the file only on import, would remove both costs.
 - **One machine.** SQLite writes one transaction at a time, and each takes well under a
@@ -465,10 +512,16 @@ Nothing here is slow enough for a person to notice. These are the parts that gro
 
 ## Limits and assumptions
 
-- **No real sign-in.** Picking a name stands in for accounts and passwords. This is a local demo,
-  not something to put on the internet.
-- **Users and members live in YAML.** Adding people or changing roles means editing files.
-  Tasks of a member who is removed later are not handled.
+- **Accounts live in files.** People, their emails and password hashes are in `users.yaml`, and
+  each project's members in its `project.yaml`, so adding people or changing roles means editing
+  files. There are no invitations, password resets or single sign-on. Tasks of a member who is
+  removed later are not handled.
+- **Sessions are signed cookies.** One lasts 12 hours, or 30 days with *Keep me signed in*. Signing
+  out clears it in the browser, but the server cannot end a session early. The demo runs on plain
+  HTTP, so the cookie is not marked `Secure`: serve the app over HTTPS and mark it before it goes on
+  the internet.
+- **New projects cannot upload files.** A project made in the app keeps the media of the project it
+  copied. Any other image or audio must be an `https://` URL.
 - **One machine.** One Node process and SQLite. The [load test](#load-test) runs 50 projects and
   about 20,000 tasks, and shows what would give out first beyond that.
 - **Every submission is reviewed by a person.** There is no sampling, no gold tasks, no agreement

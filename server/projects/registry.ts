@@ -1,15 +1,25 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { FileIssue, LoadFailure, Membership, User } from '../../shared/api';
 import type { Db } from '../db';
 import { loadProject, type LoadedProject } from './loader';
 import { loadUsers } from './users';
 
-/** Everything loaded from projects/ at startup. Definitions are only read at startup. */
+/**
+ * Everything loaded from projects/ (and storage/projects/, where projects made
+ * in the app are saved) at startup. After that, only a new project is added.
+ */
 export interface Registry {
   projectsDir: string;
+  /** Where projects made in the app go; null when the app cannot make projects (tests that do not need it). */
+  createdDir: string | null;
+  /** Safe to send to the pages: no password hashes. */
   users: User[];
   usersById: Map<string, User>;
+  /** Lowercased email to user id. */
+  idsByEmail: Map<string, string>;
+  /** User id to password hash. Users without one cannot sign in. */
+  passwordHashes: Map<string, string>;
   projects: Map<string, LoadedProject>;
   /** Projects that were skipped, with the reasons. The others keep working. */
   failures: LoadFailure[];
@@ -18,6 +28,11 @@ export interface Registry {
 /** Paths in messages read like `projects/<id>/project.yaml`, wherever the folder is. */
 export function displayPath(projectsDir: string, ...parts: string[]): string {
   return [path.basename(projectsDir), ...parts].join('/');
+}
+
+/** `storage/projects`: the folder and its parent, for messages. */
+export function createdLabel(createdDir: string): string {
+  return `${path.basename(path.dirname(createdDir))}/${path.basename(createdDir)}`;
 }
 
 /** Every folder in projects/ is a project; the folder name is its id. */
@@ -32,27 +47,47 @@ export function listProjectFolders(projectsDir: string): string[] {
  * Load users.yaml (any problem there throws: nothing can work without it),
  * then every project. A project with problems is skipped and reported.
  */
-export function loadRegistry(projectsDir: string, db?: Db): Registry {
-  const users = loadUsers(path.join(projectsDir, 'users.yaml'), displayPath(projectsDir, 'users.yaml'));
+export function loadRegistry(projectsDir: string, db?: Db, createdDir: string | null = null): Registry {
+  const accounts = loadUsers(path.join(projectsDir, 'users.yaml'), displayPath(projectsDir, 'users.yaml'));
+  const users: User[] = accounts.map(({ id, name, email }) => ({ id, name, email }));
   const userIds = new Set(users.map((u) => u.id));
   const projects = new Map<string, LoadedProject>();
   const failures: LoadFailure[] = [];
 
-  for (const id of listProjectFolders(projectsDir)) {
-    const { project, issues } = loadProject(path.join(projectsDir, id), displayPath(projectsDir, id, 'project.yaml'), userIds);
-    if (!project) {
-      failures.push({ projectId: id, issues });
-      continue;
+  const sources = [{ dir: projectsDir, label: path.basename(projectsDir) }];
+  if (createdDir && existsSync(createdDir)) sources.push({ dir: createdDir, label: createdLabel(createdDir) });
+
+  for (const source of sources) {
+    for (const id of listProjectFolders(source.dir)) {
+      const file = `${source.label}/${id}/project.yaml`;
+      if (projects.has(id) || failures.some((f) => f.projectId === id)) {
+        failures.push({ projectId: id, issues: [{ file, line: 1, col: 1, path: '', message: `another project already has the id "${id}"` }] });
+        continue;
+      }
+      const { project, issues } = loadProject(path.join(source.dir, id), file, userIds);
+      if (!project) {
+        failures.push({ projectId: id, issues });
+        continue;
+      }
+      const frozen = db ? freezeCheck(db, project) : null;
+      if (frozen) {
+        failures.push({ projectId: id, issues: [frozen] });
+        continue;
+      }
+      projects.set(id, project);
     }
-    const frozen = db ? freezeCheck(db, project) : null;
-    if (frozen) {
-      failures.push({ projectId: id, issues: [frozen] });
-      continue;
-    }
-    projects.set(id, project);
   }
 
-  return { projectsDir, users, usersById: new Map(users.map((u) => [u.id, u])), projects, failures };
+  return {
+    projectsDir,
+    createdDir,
+    users,
+    usersById: new Map(users.map((u) => [u.id, u])),
+    idsByEmail: new Map(users.map((u) => [u.email.toLowerCase(), u.id])),
+    passwordHashes: new Map(accounts.flatMap((a) => (a.password ? [[a.id, a.password] as const] : []))),
+    projects,
+    failures,
+  };
 }
 
 /**

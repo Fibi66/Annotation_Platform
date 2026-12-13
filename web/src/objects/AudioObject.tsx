@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Kbd, Loader, SegmentedControl, Slider, Text } from '@mantine/core';
+import { IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import WaveSurfer from 'wavesurfer.js';
 import HoverPlugin from 'wavesurfer.js/dist/plugins/hover.esm.js';
@@ -355,9 +356,10 @@ export function AudioObject({ object, media, regions: editing }: MediaObjectProp
             onClick={() => void player.current?.ws.playPause()}
             onMouseDown={(event) => event.preventDefault()}
             disabled={!ready}
+            leftSection={playing ? <IconPlayerPauseFilled size={13} /> : <IconPlayerPlayFilled size={13} />}
             data-testid="audio-play"
           >
-            {playing ? '❚❚ Pause' : '▶ Play'}
+            {playing ? 'Pause' : 'Play'}
           </Button>
           {editable && (
             <>
