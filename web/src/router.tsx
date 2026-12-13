@@ -3,7 +3,9 @@ import { Navigate, Outlet, createBrowserRouter } from 'react-router';
 import { Shell } from './components/Shell';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { Placeholder } from './pages/Placeholder';
 import { PortalPage } from './pages/PortalPage';
+import { ProjectLayout } from './project';
 import { SessionProvider, useSession } from './session';
 
 function Root() {
@@ -41,6 +43,15 @@ export const router = createBrowserRouter([
         element: <SignedIn />,
         children: [
           { path: '/', element: <PortalPage /> },
+          {
+            path: '/p/:pid',
+            element: <ProjectLayout />,
+            children: [
+              { path: 'admin', element: <Placeholder role="admin" /> },
+              { path: 'work', element: <Placeholder role="worker" /> },
+              { path: 'review', element: <Placeholder role="reviewer" /> },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

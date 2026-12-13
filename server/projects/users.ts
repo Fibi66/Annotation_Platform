@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FileIssue, User } from '../../shared/api';
+import { definitionErrors } from '../../shared/definition/schema';
 import { UsersFileSchema } from '../../shared/definition/users';
 import { YamlFile } from './yaml';
 
@@ -24,7 +25,7 @@ export function loadUsers(file: string, displayPath = path.relative(process.cwd(
   const yaml = new YamlFile(displayPath, text);
   const syntax = yaml.syntaxIssues();
   if (syntax.length) throw new UsersFileError(syntax);
-  const parsed = UsersFileSchema.safeParse(yaml.toJS());
+  const parsed = UsersFileSchema.safeParse(yaml.toJS(), { error: definitionErrors });
   if (!parsed.success) throw new UsersFileError(yaml.zodIssues(parsed.error.issues));
   return parsed.data.users;
 }

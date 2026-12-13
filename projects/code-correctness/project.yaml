@@ -1,0 +1,36 @@
+name: Code correctness
+description: Decide whether a short Python function does what its description says.
+instructions: |
+  Read what the function should do, then read the code.
+  Pick "correct" or "buggy". If it is buggy, name the line and give an input that breaks it.
+  If it is correct, say briefly why the tricky cases (empty input, boundaries) are handled.
+data:
+  file: data/items.jsonl
+members:
+  admin: [ada]
+  worker: [lin, mia]
+  reviewer: [kai]
+objects:
+  - name: task
+    type: text
+    title: What the function should do
+    value: $spec
+  - name: code
+    type: text
+    title: Code
+    value: $code
+    language: python
+controls:
+  - name: verdict
+    type: choice
+    title: Is the code correct?
+    options: [correct, buggy]
+    required: true
+  - name: reason
+    type: text
+    title: Why? If buggy, name the line and an input that breaks it.
+    required: true
+review:
+  checklist:
+    - The verdict is right
+    - The reason points to the real bug, or explains why the code is correct

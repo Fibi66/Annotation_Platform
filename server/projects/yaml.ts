@@ -24,9 +24,12 @@ export class YamlFile {
     this.doc = parseDocument(text, { lineCounter: this.lineCounter, uniqueKeys: true });
   }
 
-  /** Syntax errors (bad indentation, duplicate keys, ...) with their positions. */
+  /**
+   * The first syntax error (bad indentation, duplicate key, ...) with its position.
+   * Later ones are usually knock-on effects of the first, so they are left out.
+   */
   syntaxIssues(): FileIssue[] {
-    return this.doc.errors.map((err) => {
+    return this.doc.errors.slice(0, 1).map((err) => {
       const pos = err.linePos?.[0] ?? { line: 1, col: 1 };
       const message = err.message.split('\n')[0].replace(/ at line \d+, column \d+:?$/, '');
       return { file: this.file, line: pos.line, col: pos.col, path: '', message };

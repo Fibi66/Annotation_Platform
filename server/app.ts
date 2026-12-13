@@ -2,6 +2,7 @@ import express from 'express';
 import type { AppContext } from './context';
 import { errorHandler, notFound } from './http';
 import { portalRoutes } from './routes/portal';
+import { projectRoutes } from './routes/projects';
 import { sessionRoutes } from './routes/session';
 
 /** The HTTP app without the page middleware, so tests can run it on its own. */
@@ -12,6 +13,7 @@ export function createApp(ctx: AppContext): express.Express {
 
   app.use(sessionRoutes(ctx));
   app.use(portalRoutes(ctx));
+  app.use(projectRoutes(ctx));
 
   app.use('/api', () => {
     throw notFound('There is no such API endpoint');

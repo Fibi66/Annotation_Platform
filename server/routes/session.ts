@@ -3,13 +3,14 @@ import type { SessionResponse, UserSummary } from '../../shared/api';
 import { SESSION_COOKIE, sessionUser } from '../auth';
 import type { AppContext } from '../context';
 import { badRequest, notFound } from '../http';
+import { membershipsOf } from '../projects/registry';
 
 export function sessionRoutes(ctx: AppContext): Router {
   const router = Router();
 
   router.get('/api/session', (req, res) => {
     const user = sessionUser(ctx, req) ?? null;
-    const users: UserSummary[] = ctx.registry.users.map((u) => ({ ...u, memberships: [] }));
+    const users: UserSummary[] = ctx.registry.users.map((u) => ({ ...u, memberships: membershipsOf(ctx.registry, u.id) }));
     const body: SessionResponse = { user, users, failures: ctx.registry.failures };
     res.json(body);
   });
