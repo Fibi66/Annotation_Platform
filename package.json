@@ -13,6 +13,7 @@
     "reset": "node scripts/reset.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "screenshots": "node scripts/screenshots.mjs",
     "make-audio": "tsx scripts/make-audio.ts"
   },
   "dependencies": {

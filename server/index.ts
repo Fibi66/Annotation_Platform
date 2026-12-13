@@ -25,9 +25,11 @@ if (major < 22 || (major === 22 && minor < 22)) {
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port <= 0 || port > 65535) fail(`PORT must be a number from 1 to 65535, got "${process.env.PORT}"`);
 
+// DB_FILE lets scripts (npm run screenshots) use a throwaway database.
+const dbFile = process.env.DB_FILE ? path.resolve(process.env.DB_FILE) : path.join(root, 'storage', 'app.db');
 let db: Db;
 try {
-  db = openDb(path.join(root, 'storage', 'app.db'));
+  db = openDb(dbFile);
 } catch (err) {
   if (err instanceof SchemaVersionError) fail(err.message);
   throw err;
