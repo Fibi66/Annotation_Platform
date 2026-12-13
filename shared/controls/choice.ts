@@ -16,4 +16,8 @@ export const choice: ControlKind<ChoiceDef> = {
   type: 'choice',
   def: ChoiceDef,
   perRegionAllowed: true,
+  value: (def) =>
+    z.literal(def.options as [string | number, ...(string | number)[]], {
+      error: (iss) => (iss.input === undefined ? 'Pick an answer' : `Pick one of: ${def.options.join(', ')}`),
+    }),
 };

@@ -1,4 +1,5 @@
 // Request and response types shared by the server and the pages.
+import type { Annotation } from './annotation/schema';
 import type { ObjectType } from './controls/types';
 import type { ProjectDefinition } from './definition/schema';
 
@@ -173,4 +174,71 @@ export interface TaskRow {
 export interface TaskListResponse {
   tasks: TaskRow[];
   workers: User[];
+}
+
+// ---- Tasks, work and review ----
+
+export interface TaskSummary {
+  id: number;
+  itemId: string;
+  status: TaskStatus;
+  /** How many times it has been submitted. The next submission is round + 1. */
+  round: number;
+  updatedAt: number;
+  workerId: string | null;
+  workerName: string | null;
+}
+
+export interface WorkListResponse {
+  todo: TaskSummary[];
+  returned: TaskSummary[];
+  /** Waiting for review or passed. */
+  submitted: TaskSummary[];
+}
+
+export type Decision = 'pass' | 'fail';
+
+export interface ReviewRecord {
+  decision: Decision;
+  comment: string;
+  /** Checklist items the reviewer did not tick, as written in the checklist. */
+  failedChecks: string[];
+  reviewerId: string;
+  reviewerName: string;
+  createdAt: number;
+}
+
+export interface RoundRecord {
+  round: number;
+  workerId: string;
+  workerName: string;
+  result: Annotation;
+  submittedAt: number;
+  review: ReviewRecord | null;
+}
+
+export interface MediaRef {
+  url: string;
+  /** The file was imported but is gone now. The task cannot be submitted. */
+  missing: boolean;
+}
+
+export interface TaskDetail {
+  task: TaskSummary;
+  item: { id: string; data: Record<string, unknown> };
+  /** Media for image and audio objects, keyed by object name. */
+  media: Record<string, MediaRef>;
+  rounds: RoundRecord[];
+}
+
+export interface SubmitRequest {
+  /** The task's round when the page was opened; a different round means the page is stale. */
+  seenRound: number;
+  result: Annotation;
+}
+
+export interface SubmitResponse {
+  round: number;
+  /** My next task to do (returned ones first), if any. */
+  next: number | null;
 }

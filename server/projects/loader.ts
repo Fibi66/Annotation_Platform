@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import type { z } from 'zod';
+import { buildAnnotationSchema, type Annotation } from '../../shared/annotation/schema';
 import { ROLES, type FileIssue, type Role } from '../../shared/api';
 import {
   crossCheck,
@@ -23,6 +25,8 @@ export interface LoadedProject {
   /** Hash of the parts that are frozen once tasks exist. */
   version: string;
   roles: Map<string, Role>;
+  /** The output format derived from the controls; every submission is checked against it. */
+  annotationSchema: z.ZodType<Annotation>;
 }
 
 /** The folder name is the project id and appears in URLs. */
@@ -95,7 +99,16 @@ export function loadProject(
   for (const role of ROLES) for (const id of definition.members[role]) roles.set(id, role);
 
   return {
-    project: { id, dir, file, yaml: text, definition, version: definitionVersion(definition), roles },
+    project: {
+      id,
+      dir,
+      file,
+      yaml: text,
+      definition,
+      version: definitionVersion(definition),
+      roles,
+      annotationSchema: buildAnnotationSchema(definition),
+    },
     issues: [],
   };
 }

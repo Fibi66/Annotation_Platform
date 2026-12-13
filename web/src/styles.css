@@ -11,3 +11,43 @@ body {
   border-color: var(--mantine-color-indigo-4);
   box-shadow: var(--mantine-shadow-sm);
 }
+
+/* Code objects: highlighted, with line numbers people can refer to. */
+.code-block {
+  margin: 0;
+  padding: 10px 0;
+  overflow-x: auto;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 13px;
+  line-height: 1.6;
+  border: 1px solid var(--mantine-color-gray-2);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.code-line {
+  display: flex;
+}
+
+.code-line-no {
+  flex: none;
+  width: 3.2em;
+  padding-right: 12px;
+  text-align: right;
+  color: var(--mantine-color-gray-5);
+  user-select: none;
+}
+
+.code-line-text {
+  white-space: pre;
+  padding-right: 16px;
+}
+
+/* The controls stay in view while the object on the left scrolls. */
+@media (min-width: 62em) {
+  .workspace-controls {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+  }
+}

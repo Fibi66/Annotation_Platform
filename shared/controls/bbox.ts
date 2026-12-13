@@ -11,9 +11,36 @@ export const BboxDef = z.strictObject({
 });
 export type BboxDef = z.infer<typeof BboxDef>;
 
+/** Coordinates are percentages of the image width and height, so they do not depend on display size. */
+const percent = (what: string) =>
+  z
+    .number({ error: `${what} must be a number` })
+    .min(0, `${what} must be between 0 and 100`)
+    .max(100, `${what} must be between 0 and 100`);
+const size = (what: string) =>
+  z
+    .number({ error: `${what} must be a number` })
+    .gt(0, `${what} must be more than 0`)
+    .max(100, `${what} must be at most 100`);
+
+/** Rounding in the browser can leave sums like 100.0000001. */
+const EDGE = 100 + 1e-6;
+
 export const bbox: ControlKind<BboxDef> = {
   type: 'bbox',
   def: BboxDef,
-  region: { objectType: 'image' },
   perRegionAllowed: false,
+  region: {
+    objectType: 'image',
+    noun: 'box',
+    plural: 'boxes',
+    fields: { x: percent('x'), y: percent('y'), width: size('width'), height: size('height') },
+    check: (box) => {
+      const problems = [];
+      if (box.x + box.width > EDGE) problems.push({ path: ['width'], message: 'the box goes past the right edge (x + width > 100)' });
+      if (box.y + box.height > EDGE) problems.push({ path: ['height'], message: 'the box goes past the bottom edge (y + height > 100)' });
+      return problems;
+    },
+    rules: ['x + width ≤ 100 and y + height ≤ 100 for every box (the box stays inside the image)'],
+  },
 };

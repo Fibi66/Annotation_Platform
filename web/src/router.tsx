@@ -1,18 +1,23 @@
 import { Center, Loader } from '@mantine/core';
 import { Navigate, Outlet, createBrowserRouter } from 'react-router';
 import { Shell } from './components/Shell';
+import { LeaveGuardProvider } from './leave-guard';
 import { AdminPage } from './pages/admin/AdminPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { Placeholder } from './pages/Placeholder';
 import { PortalPage } from './pages/PortalPage';
+import { WorkListPage } from './pages/work/WorkListPage';
+import { WorkTaskPage } from './pages/work/WorkTaskPage';
 import { ProjectLayout } from './project';
 import { SessionProvider, useSession } from './session';
 
 function Root() {
   return (
     <SessionProvider>
-      <Outlet />
+      <LeaveGuardProvider>
+        <Outlet />
+      </LeaveGuardProvider>
     </SessionProvider>
   );
 }
@@ -49,7 +54,8 @@ export const router = createBrowserRouter([
             element: <ProjectLayout />,
             children: [
               { path: 'admin', element: <AdminPage /> },
-              { path: 'work', element: <Placeholder role="worker" /> },
+              { path: 'work', element: <WorkListPage /> },
+              { path: 'work/tasks/:tid', element: <WorkTaskPage /> },
               { path: 'review', element: <Placeholder role="reviewer" /> },
             ],
           },

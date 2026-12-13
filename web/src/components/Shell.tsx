@@ -1,6 +1,7 @@
 import { AppShell, Avatar, Group, Menu, Text, UnstyledButton } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { useConfirmLeave } from '../leave-guard';
 import { useSession } from '../session';
 
 export function initials(name: string): string {
@@ -16,11 +17,18 @@ export function initials(name: string): string {
 export function Shell({ children }: { children: ReactNode }) {
   const { user, users, signIn, signOut } = useSession();
   const navigate = useNavigate();
+  const confirmLeave = useConfirmLeave();
 
   const switchTo = async (id: string) => {
-    if (id === user?.id) return;
+    if (id === user?.id || !(await confirmLeave())) return;
     await signIn(id);
     navigate('/');
+  };
+
+  const leave = async () => {
+    if (!(await confirmLeave())) return;
+    await signOut();
+    navigate('/login');
   };
 
   return (
@@ -65,11 +73,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Menu.Item>
               ))}
               <Menu.Divider />
-              <Menu.Item
-                onClick={() => {
-                  void signOut().then(() => navigate('/login'));
-                }}
-              >
+              <Menu.Item onClick={() => void leave()}>
                 Sign out
               </Menu.Item>
             </Menu.Dropdown>
