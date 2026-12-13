@@ -34,8 +34,9 @@ status, so double clicks and stale tabs are refused cleanly.
 
 **What's next.** (1) Review at scale: sampling by worker reliability, gold tasks, agreement scores,
 and an AI pre-review that flags likely mistakes. (2) A definition snapshot per task, so rules can
-change mid-project. (3) Admin pages for members, data upload and definitions. (4) Paging and
-assignment by filter for 10,000+ tasks, and Postgres beyond one machine. (5) Export to JSONL and COCO.
+change mid-project. (3) Real accounts and admin pages for members, data upload and definitions.
+(4) Paging and assignment by filter for 10,000+ tasks; Postgres beyond one machine. (5) JSONL and
+COCO export.
 
 **What was cut.** Drafts, conditional controls, reviewers editing answers, mixed-modality projects,
 export, hosted deployment, real accounts, and the tasks of members who are removed.
