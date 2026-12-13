@@ -81,28 +81,29 @@ free text).
 
 ```mermaid
 flowchart LR
-  F["projects/name/<br/>project.yaml, data file, media"] --> L["Loader<br/>checks the definition"]
-  L --> S["Express server<br/>checks the role on every request"]
-  S <--> DB[("SQLite<br/>items, tasks, annotations,<br/>reviews, events")]
-  S --> W["React pages built from the definition<br/>portal, admin, work, review"]
+  F["project folder<br/>YAML, data, media"] --> L["loader<br/>checks it"]
+  L --> S["server<br/>checks roles"]
+  S <--> DB[("SQLite")]
+  S --> W["pages built from<br/>the definition"]
 ```
 
 From the controls, the app works out what one answer must look like. The browser checks an answer
 before it is sent and points at the field that is missing or wrong. The server checks it again with
 the same code and refuses anything that does not fit.
 
-Every project shares the same task flow. The page labels are *To do* for `assigned` and
-*Waiting for review* for `submitted`.
+Every project shares the same task flow. The admin creates and assigns tasks, the worker submits,
+and the reviewer passes the task or returns it with a comment to the same worker, who fixes it and
+submits again. The pages call `assigned` *To do* and `submitted` *Waiting for review*.
 
 ```mermaid
 stateDiagram-v2
   direction LR
-  [*] --> unassigned: admin creates tasks
-  unassigned --> assigned: admin assigns a worker
-  assigned --> submitted: worker submits
-  submitted --> passed: reviewer passes
-  submitted --> returned: reviewer returns it with a comment
-  returned --> submitted: the same worker fixes it
+  [*] --> unassigned: create
+  unassigned --> assigned: assign
+  assigned --> submitted: submit
+  submitted --> passed: pass
+  submitted --> returned: return
+  returned --> submitted: fix
 ```
 
 Each change of status happens only if the task is still in the status the page expected. So a
