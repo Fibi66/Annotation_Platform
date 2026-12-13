@@ -40,15 +40,17 @@ function valueSchema(control: ValueControlDef): z.ZodType {
 function regionListSchema(def: ProjectDefinition, control: RegionControlDef): z.ZodType {
   const kind = controlKinds[control.type].region!;
   const shape: Record<string, z.ZodType> = {
-    id: z.string({ error: 'every region needs an id' }).min(1, 'every region needs an id'),
-    label: z.literal(control.labels as [string, ...string[]], {
-      error: (iss) => (iss.input === undefined ? 'Pick a label' : `Pick one of: ${control.labels.join(', ')}`),
-    }),
+    id: z.string({ error: 'every region needs an id' }).min(1, 'every region needs an id').describe(`Names this ${kind.noun}; no two share one`),
+    label: z
+      .literal(control.labels as [string, ...string[]], {
+        error: (iss) => (iss.input === undefined ? 'Pick a label' : `Pick one of: ${control.labels.join(', ')}`),
+      })
+      .describe(`What this ${kind.noun} marks`),
     ...(kind.fields as Record<string, z.ZodType>),
   };
   for (const perRegion of perRegionControlsOf(def, control)) {
     const value = valueSchema(perRegion);
-    shape[perRegion.name] = perRegion.required ? value : value.optional();
+    shape[perRegion.name] = (perRegion.required ? value : value.optional()).describe(perRegion.title ?? perRegion.name);
   }
 
   const region = z.strictObject(shape).superRefine((value, ctx) => {
@@ -69,7 +71,7 @@ function regionListSchema(def: ProjectDefinition, control: RegionControlDef): z.
         seen.add(id);
       });
     });
-  return control.required ? list.min(1, `Add at least one ${kind.noun}`) : list.optional();
+  return (control.required ? list.min(1, `Add at least one ${kind.noun}`) : list.optional()).describe(control.title ?? control.name);
 }
 
 /**
@@ -85,10 +87,50 @@ export function buildAnnotationSchema(def: ProjectDefinition): z.ZodType<Annotat
       shape[control.name] = regionListSchema(def, control);
     } else {
       const value = valueSchema(control as ValueControlDef);
-      shape[control.name] = control.required ? value : value.optional();
+      shape[control.name] = (control.required ? value : value.optional()).describe(control.title ?? control.name);
     }
   }
   return z.strictObject(shape) as unknown as z.ZodType<Annotation>;
+}
+
+const valueRulesOf = (control: ValueControlDef): string[] =>
+  (controlKinds[control.type] as unknown as ControlKind<ValueControlDef>).valueRules?.(control) ?? [];
+
+/**
+ * The rules the server checks that the exported JSON Schema cannot express,
+ * in words, each starting with the place it applies to (like `regions[].comment`).
+ */
+export function rulesBeyondJsonSchema(def: ProjectDefinition): string[] {
+  const rules: string[] = [];
+  for (const control of def.controls) {
+    if (isPerRegion(control)) continue;
+    if (isRegionControl(control)) {
+      const kind = controlKinds[control.type].region!;
+      for (const rule of kind.rules) rules.push(`${control.name}: ${rule}`);
+      rules.push(`${control.name}: no two ${kind.plural} have the same id`);
+      for (const perRegion of perRegionControlsOf(def, control)) {
+        for (const rule of valueRulesOf(perRegion)) rules.push(`${control.name}[].${perRegion.name}: ${rule}`);
+      }
+    } else {
+      for (const rule of valueRulesOf(control as ValueControlDef)) rules.push(`${control.name}: ${rule}`);
+    }
+  }
+  return rules;
+}
+
+/** The output format as JSON Schema, a description for people and other tools; the server's check is the real one. */
+export function annotationJsonSchema(def: ProjectDefinition, schema: z.ZodType<Annotation>, version: string): Record<string, unknown> {
+  const json = z.toJSONSchema(schema, { unrepresentable: 'any' }) as Record<string, unknown>;
+  const { $schema, ...rest } = json;
+  return {
+    $schema,
+    title: `${def.name}: one annotation`,
+    description:
+      `The answer a worker submits for one item. Made from the controls of project definition version ${version}. ` +
+      'The server also checks rules this schema cannot express; they are listed under x-rules.',
+    ...rest,
+    'x-rules': rulesBeyondJsonSchema(def),
+  };
 }
 
 /** Zod issues as API issues: one per problem, with the path to the bad value. */

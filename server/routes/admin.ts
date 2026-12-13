@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { TASK_STATUSES, type TaskListResponse, type TaskStatus } from '../../shared/api';
+import { annotationJsonSchema, rulesBeyondJsonSchema } from '../../shared/annotation/schema';
+import { TASK_STATUSES, type DefinitionResponse, type TaskListResponse, type TaskStatus } from '../../shared/api';
 import { currentProject, projectAccess } from '../access';
 import { currentUser, requireUser } from '../auth';
 import type { AppContext } from '../context';
@@ -14,6 +15,18 @@ export function adminRoutes(ctx: AppContext): Router {
 
   router.get(`${base}/overview`, ...admin, (_req, res) => {
     res.json(getOverview(ctx, currentProject(res)));
+  });
+
+  router.get(`${base}/definition`, ...admin, (_req, res) => {
+    const project = currentProject(res);
+    const body: DefinitionResponse = {
+      file: project.file,
+      yaml: project.yaml,
+      version: project.version,
+      jsonSchema: annotationJsonSchema(project.definition, project.annotationSchema, project.version),
+      rules: rulesBeyondJsonSchema(project.definition),
+    };
+    res.json(body);
   });
 
   router.post(`${base}/import`, ...admin, (_req, res) => {

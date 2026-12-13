@@ -34,7 +34,12 @@ export const bbox: ControlKind<BboxDef> = {
     objectType: 'image',
     noun: 'box',
     plural: 'boxes',
-    fields: { x: percent('x'), y: percent('y'), width: size('width'), height: size('height') },
+    fields: {
+      x: percent('x').describe('Left edge, in percent of the image width'),
+      y: percent('y').describe('Top edge, in percent of the image height'),
+      width: size('width').describe('Width, in percent of the image width'),
+      height: size('height').describe('Height, in percent of the image height'),
+    },
     check: (box) => {
       const problems = [];
       if (box.x + box.width > EDGE) problems.push({ path: ['width'], message: 'the box goes past the right edge (x + width > 100)' });

@@ -21,10 +21,14 @@ export const segments: ControlKind<SegmentsDef> = {
     noun: 'segment',
     plural: 'segments',
     fields: {
-      start: z.number({ error: 'start must be a number of seconds' }).min(0, 'start must not be negative'),
-      end: z.number({ error: 'end must be a number of seconds' }),
+      start: z
+        .number({ error: 'start must be a number of seconds' })
+        .min(0, 'start must not be negative')
+        .describe('Seconds from the start of the clip'),
+      end: z.number({ error: 'end must be a number of seconds' }).describe('Seconds from the start of the clip'),
     },
     check: (segment) => (segment.end > segment.start ? [] : [{ path: ['end'], message: 'end must be after start' }]),
-    rules: ['end > start for every segment', 'segments stay within the clip (the page clamps them; the server does not compare with the audio length)'],
+    // The page keeps segments inside the clip; the server does not know the clip's length.
+    rules: ['end > start for every segment'],
   },
 };

@@ -20,4 +20,5 @@ export const text: ControlKind<TextDef> = {
     const value = z.string({ error: (iss) => (iss.input === undefined ? 'This field is required' : 'Expected text') });
     return def.required ? value.refine((s) => s.trim() !== '', 'This field is required') : value;
   },
+  valueRules: (def) => (def.required ? ['must contain more than spaces'] : []),
 };

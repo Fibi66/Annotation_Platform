@@ -33,4 +33,6 @@ export interface ControlKind<D extends { type: string }> {
   };
   /** Choice and text: the rule for the value, at the top level or on each region. */
   value?: (def: D) => z.ZodType;
+  /** Rules on that value which JSON Schema cannot express, in words. */
+  valueRules?: (def: D) => string[];
 }

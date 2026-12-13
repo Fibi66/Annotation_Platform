@@ -72,12 +72,19 @@ export function modalityOf(def: ProjectDefinition): Modality {
   return def.objects.some((o) => o.language) ? 'code' : 'text';
 }
 
+/** What is waiting for me in a project, by my role there. */
+export type PortalTodo =
+  | { role: 'worker'; toDo: number; returned: number }
+  | { role: 'reviewer'; waiting: number }
+  | { role: 'admin'; passed: number; total: number; notImported: number; unassigned: number };
+
 export interface PortalProject {
   id: string;
   name: string;
   description?: string;
   role: Role;
   modality: Modality;
+  todo: PortalTodo;
 }
 
 export interface PortalResponse {
@@ -287,4 +294,16 @@ export interface TaskEvent {
   to: TaskStatus | null;
   at: number;
   detail: unknown;
+}
+
+/** The admin's Definition tab: the file as written and the output format it makes. */
+export interface DefinitionResponse {
+  /** Like projects/<id>/project.yaml. */
+  file: string;
+  yaml: string;
+  version: string;
+  /** The output format as JSON Schema. */
+  jsonSchema: Record<string, unknown>;
+  /** Rules the server checks that the JSON Schema cannot express. */
+  rules: string[];
 }
