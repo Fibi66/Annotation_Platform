@@ -1,0 +1,49 @@
+name: LLM answer rating
+description: Score model answers to user questions for accuracy, helpfulness and clarity.
+instructions: |
+  Read the user's question, then the model's answer. Score each aspect from 1 to 5, on its own:
+  Accuracy: are the facts and the reasoning right? 1 = wrong, 3 = partly right, 5 = fully correct.
+  Helpfulness: does it answer what was asked? 1 = ignores the question, 3 = answers part of it, 5 = fully answers it.
+  Clarity: is it easy to read? 1 = hard to follow, 3 = understandable but wordy or messy, 5 = clear and concise.
+  A wrong answer can still be clear, so judge each aspect separately.
+  Then explain your scores in one sentence, and name the main error if there is one.
+data:
+  file: data/items.yaml
+members:
+  admin: [ada]
+  worker: [mia]
+  reviewer: [kai]
+objects:
+  - name: question
+    type: text
+    title: User question
+    value: $question
+  - name: answer
+    type: text
+    title: Model answer
+    value: $answer
+controls:
+  - name: accuracy
+    type: choice
+    title: Accuracy (1 = wrong, 5 = fully correct)
+    options: [1, 2, 3, 4, 5]
+    required: true
+  - name: helpfulness
+    type: choice
+    title: Helpfulness (1 = ignores the question, 5 = fully answers it)
+    options: [1, 2, 3, 4, 5]
+    required: true
+  - name: clarity
+    type: choice
+    title: Clarity (1 = hard to follow, 5 = clear and concise)
+    options: [1, 2, 3, 4, 5]
+    required: true
+  - name: rationale
+    type: text
+    title: One sentence explaining the scores
+    placeholder: e.g. Clear and on topic, but the capital of Australia is Canberra, not Sydney.
+    required: true
+review:
+  checklist:
+    - Each score matches the rubric wording
+    - The rationale supports the scores and names the main error, if there is one

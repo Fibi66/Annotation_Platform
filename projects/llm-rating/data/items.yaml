@@ -1,0 +1,51 @@
+# Questions and model answers written for this demo (synthetic). Answer quality varies on purpose.
+- id: bones
+  question: How many bones are in the adult human body?
+  answer: |
+    An adult human skeleton usually has 206 bones. Babies are born with around 270 to 300,
+    and many of them fuse together as the body grows, for example in the skull and at the base of the spine.
+- id: seasons
+  question: What causes the seasons on Earth?
+  answer: |
+    The seasons happen because Earth's distance from the Sun changes during the year.
+    In summer Earth is closest to the Sun, so it gets more heat, and in winter it is farthest away.
+- id: fahrenheit
+  question: Convert 72 degrees Fahrenheit to Celsius and show the formula.
+  answer: |
+    Use C = (F - 32) × 5/9.
+    (72 - 32) × 5/9 = 40 × 5/9 ≈ 22.2
+    So 72 °F is about 22 °C, a comfortable room temperature.
+- id: bakery-name
+  question: Can you suggest a name for my bakery? It sells mostly sourdough bread.
+  answer: |
+    Sourdough bread is made by fermenting dough with wild yeast and lactic acid bacteria.
+    The starter is fed with flour and water every day, and the long fermentation gives
+    sourdough its tangy flavour and chewy crust. It also keeps fresh longer than most breads.
+- id: dedupe
+  question: In Python, how do I remove duplicates from a list but keep the original order?
+  answer: |
+    Use dict.fromkeys, because dictionaries keep insertion order (Python 3.7 and later):
+
+        items = [3, 1, 3, 2, 1]
+        unique = list(dict.fromkeys(items))   # [3, 1, 2]
+
+    This works when the items are hashable. For unhashable items such as lists,
+    loop over them and keep a list of the ones you have already seen.
+- id: capital
+  question: What is the capital of Australia?
+  answer: The capital of Australia is Sydney, the country's largest city and home of the famous Opera House.
+- id: hash-table
+  question: Explain in one or two sentences what a hash table is.
+  answer: |
+    Well, there are many ways to think about it, and it depends a lot on the context and the
+    programming language, but broadly speaking one might say that a hash table is a kind of
+    structure, sort of like a list but also not really, where things are stored somewhere based
+    on some calculation, which can make some operations fast in many but not all situations,
+    although of course there are trade-offs, such as collisions, which are handled in various
+    ways that we could discuss at length.
+- id: rice
+  question: Is it safe to leave cooked rice out overnight and eat it the next day?
+  answer: |
+    It is best not to. Cooked rice can contain spores of Bacillus cereus, which survive cooking.
+    At room temperature the spores can grow and make toxins that reheating does not destroy.
+    Cool leftover rice quickly, keep it in the fridge, and eat it within a day.
