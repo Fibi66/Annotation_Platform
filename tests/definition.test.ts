@@ -5,6 +5,7 @@ import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import type { FileIssue } from '../shared/api';
 import { ProjectDefinitionSchema } from '../shared/definition/schema';
+import { readDataFile } from '../server/projects/items';
 import { definitionVersion, loadProject } from '../server/projects/loader';
 import { displayPath, listProjectFolders, loadRegistry } from '../server/projects/registry';
 import { loadUsers, UsersFileError } from '../server/projects/users';
@@ -257,9 +258,13 @@ describe('sample projects', () => {
 
   // Walks every folder in projects/, so a new project is checked without changing this test.
   for (const id of listProjectFolders(REPO_PROJECTS)) {
-    it(`${id} loads without problems`, () => {
-      const { issues } = loadProject(path.join(REPO_PROJECTS, id), displayPath(REPO_PROJECTS, id, 'project.yaml'), userIds);
+    it(`${id} loads without problems, and every item in its data file can be imported`, () => {
+      const { project, issues } = loadProject(path.join(REPO_PROJECTS, id), displayPath(REPO_PROJECTS, id, 'project.yaml'), userIds);
       expect(issues).toEqual([]);
+      const data = readDataFile(project!);
+      expect(data.fileError ?? null).toBeNull();
+      expect(data.problems).toEqual([]);
+      expect(data.entries.length).toBeGreaterThan(0);
     });
   }
 
