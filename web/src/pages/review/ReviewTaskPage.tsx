@@ -2,8 +2,9 @@ import { Alert, Anchor, Button, Checkbox, Divider, Group, Stack, Text, Textarea 
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { Annotation } from '../../../../shared/annotation/schema';
+import type { Annotation, Region } from '../../../../shared/annotation/schema';
 import type { Decision, Issue, ReviewResponse, TaskDetail } from '../../../../shared/api';
+import { isRegionControl, type RegionControlDef } from '../../../../shared/controls';
 import type { ProjectDefinition } from '../../../../shared/definition/schema';
 import { api, ApiError } from '../../api';
 import { RoundHistory } from '../../components/History';
@@ -11,16 +12,46 @@ import { TaskLoader } from '../../components/TaskLoader';
 import { Instructions, ReviewNote, TaskHeading } from '../../components/TaskBits';
 import { useLeaveGuard } from '../../leave-guard';
 import { RoleGate, useProject } from '../../project';
+import { regionNouns } from '../../regions';
 import { sameJson } from '../../util';
 import { errorAt } from '../../workspace/issues';
 import { Workspace } from '../../workspace/Workspace';
 
-/** Controls whose answer differs between two rounds, by title. */
+/** "2", "2 and 3", "2, 3 and 5" */
+const listing = (numbers: number[]) =>
+  numbers.length === 1 ? String(numbers[0]) : `${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`;
+
+/** Which regions changed, were added or were removed, matched by id: "segment 2 changed, 1 segment removed". */
+function regionChanges(control: RegionControlDef, before: unknown, after: unknown): string {
+  const list = (value: unknown) => (Array.isArray(value) ? (value as Region[]) : []);
+  const old = new Map(list(before).map((r) => [r.id, r]));
+  const now = list(after);
+  const { noun, plural } = regionNouns(control);
+  const changed: number[] = [];
+  const added: number[] = [];
+  now.forEach((region, i) => {
+    const previous = old.get(region.id);
+    if (!previous) added.push(i + 1);
+    else if (!sameJson(previous, region)) changed.push(i + 1);
+  });
+  const removed = [...old.keys()].filter((id) => !now.some((r) => r.id === id)).length;
+  const parts = [
+    changed.length ? `${changed.length === 1 ? noun : plural} ${listing(changed)} changed` : '',
+    added.length ? `${added.length === 1 ? noun : plural} ${listing(added)} added` : '',
+    removed ? `${removed} ${removed === 1 ? noun : plural} removed` : '',
+  ].filter(Boolean);
+  return parts.length ? ` (${parts.join(', ')})` : '';
+}
+
+/** Controls whose answer differs between two rounds, by title; for region controls, which regions. */
 function changedControls(definition: ProjectDefinition, before: Annotation, after: Annotation): string[] {
   return definition.controls
     .filter((c) => c.name in before || c.name in after)
     .filter((c) => !sameJson(before[c.name], after[c.name]))
-    .map((c) => `“${(c.title ?? c.name).replace(/[.:]+$/, '')}”`);
+    .map((c) => {
+      const title = `“${(c.title ?? c.name).replace(/[.:]+$/, '')}”`;
+      return isRegionControl(c) ? title + regionChanges(c, before[c.name], after[c.name]) : title;
+    });
 }
 
 /** Review one submitted round: tick the checklist, then pass it or return it with a comment. */

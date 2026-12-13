@@ -72,7 +72,8 @@ export function freezeCheck(db: Db, project: LoadedProject): FileIssue | null {
     message:
       `objects, controls or the review checklist changed after tasks were created ` +
       `(tasks use version ${stale.join(', ')}, the file is now ${project.version}). ` +
-      'Change them back, or copy the project to a new folder to start it under a new project id.',
+      'Change them back, or copy the project to a new folder to start it under a new project id. ' +
+      'On a test setup, npm run reset deletes all tasks of all projects instead.',
   };
 }
 

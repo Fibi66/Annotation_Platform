@@ -76,6 +76,7 @@ export function RegionList({ control, perRegion, regions, selectedId, onSelect, 
         // Problems with a per-region answer show under that answer when the region is open.
         const shownInFields = (issue: Issue) => selected && perRegion.some((pc) => issue.path[2] === pc.name && issue.path.length === 3);
         const color = labelColor(control, region.label);
+        const answered = perRegion.filter((pc) => region[pc.name] !== undefined);
         return (
           <Card
             key={region.id}
@@ -124,6 +125,12 @@ export function RegionList({ control, perRegion, regions, selectedId, onSelect, 
                 />
               )}
             </Group>
+            {!selected && answered.length > 0 && (
+              // The per-region answers in short, so they can be read without opening each region.
+              <Text size="xs" c="dimmed" mt={4} lineClamp={onChange ? 1 : undefined} data-testid={`region-${control.name}-${index}-answers`}>
+                {answered.map((pc) => String(region[pc.name])).join(' · ')}
+              </Text>
+            )}
             {selected &&
               perRegion.map((pc) => (
                 <Box key={pc.name} mt="xs" onClick={(event) => event.stopPropagation()}>
