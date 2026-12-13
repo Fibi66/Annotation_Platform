@@ -41,8 +41,9 @@ COCO export.
 **What was cut.** Drafts, conditional controls, reviewers editing answers, mixed-modality projects,
 export, hosted deployment, real accounts, and the tasks of members who are removed.
 
-**Assumptions.** Small projects (6 to 8 items each here), and a design sized for tens of projects
-and about 10,000 tasks on one machine (not load-tested). A person has one role per project. Media
+**Assumptions.** Small projects (6 to 8 items each here) on one machine: in `npm run load-test`
+(50 projects, 19,800 tasks) a submit took about 1 ms, the heaviest page 64 ms. A person has one role
+per project. Media
 sits in the project folder or at a public URL. The data is public or synthetic: CC0 photos, speech
 generated with macOS `say`, and code and answers written for the demo.
 

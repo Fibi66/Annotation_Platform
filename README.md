@@ -168,7 +168,7 @@ the same code and refuses anything that does not fit.
 | --- | --- |
 | `name`, `description` | Shown on the portal card and at the top of every page |
 | `instructions` | Shown above every task (optional) |
-| `data.file` | The items, relative to the folder: a YAML or JSON list, or JSONL. Every item has a unique `id`. |
+| `data.file` | The items, relative to the folder: a YAML or JSON list, or JSONL. Every item has a unique `id`. JSONL reads fastest, so use it for thousands of items. |
 | `members` | User ids for `admin`, `worker` and `reviewer` |
 | `objects` | What the worker sees: `image`, `audio` or `text`, each bound to a field of the item with `value: $field`. A text object with `language: python` is shown as code with line numbers. |
 | `controls` | What the worker answers (see below) |
@@ -341,6 +341,7 @@ clone run `npm start` once (or `npm install`) before the others.
 | `npm test` | Runs the test suite (Vitest) |
 | `npm run typecheck` | Type-checks the server, shared and web code |
 | `npm run e2e` | Starts a throwaway copy of the app and uses it in Chrome: in the image, audio and code projects, one task goes from assignment through submit, return, fix and pass. Prints every check and exits with 1 if any fails. Needs Google Chrome. |
+| `npm run load-test` | Builds 50 projects with 19,800 tasks in a temporary folder, drives them through the HTTP routes as their admins, workers and reviewers, and prints how long each kind of request took. Your projects and database are not touched. Takes about a minute. See [Load test](#load-test). |
 | `npm run screenshots` | Starts a throwaway copy of the app, puts tasks into different states and saves the images below to `docs/screenshots/`. Needs Google Chrome. |
 | `npm run make-audio -- projects/<id>` | Rebuilds the synthetic calls from `dialogues.yaml`. macOS only, and only needed to change the calls. |
 
@@ -383,7 +384,7 @@ projects/      one folder per project, plus users.yaml
 shared/        definition schema, control library, answer schema, API types (used by both sides)
 server/        Express app: project loader, task services, routes, SQLite
 web/src/       React pages (portal, admin, work, review), object views, controls
-scripts/       start, reset, screenshots, make-audio
+scripts/       start, reset, e2e, screenshots, load-test, make-audio
 tests/         Vitest tests
 docs/          one-pager, screenshots, diagrams (node docs/diagrams/make.mjs redraws them)
 ```
@@ -417,14 +418,59 @@ that boxes stay on the photo at three window widths, that a returned audio task 
 every segment and its transcript, and that no page logs an error. It takes about 20 seconds, and
 it also passes on a fresh clone.
 
+## Load test
+
+`npm run load-test` checks the size this design is meant for. In a temporary folder it builds 50
+projects: one image project with 10,000 items and 49 code projects with 200 each, about 20,000
+tasks in all. Then it sends real HTTP requests as each project's admin, workers and reviewers:
+import, create tasks, assign, submit every task of the image project, review them all (three in
+ten are returned), fix the returned ones and pass them. Last, it sends 500 submits at the same
+moment. Your projects and database are not touched, and it takes about a minute.
+
+On an Apple M3 Pro laptop:
+
+| Request | Median | 95th percentile | Reply size |
+| --- | --- | --- | --- |
+| Worker submits a task (11,960 times) | 0.7 ms | 1.0 ms | 1 kB |
+| Task page with two rounds and the full history | 2.4 ms | 6.9 ms | 2 kB |
+| Worker's portal, in 50 projects | 2.4 ms | 2.8 ms | 11 kB |
+| Reviewer passes or returns a task (13,980 times) | 2.8 ms | 7.6 ms | 1 kB |
+| Worker's task list, 5,000 tasks | 10 ms | 12 ms | 614 kB |
+| Reviewer's queue, 10,000 waiting | 18 ms | 28 ms | 1.2 MB |
+| Admin overview, 10,000 tasks | 45 ms | 51 ms | 1 kB |
+| Admin task list, 10,000 tasks | 60 ms | 66 ms | 1.4 MB |
+| Admin's portal, 50 projects | 64 ms | 71 ms | 12 kB |
+
+Importing the 10,000 items took 80 ms, creating their tasks 139 ms, and assigning 5,000 of them in
+one call 143 ms. All 500 submits sent at once were saved, the last within 211 ms. At the end the
+database held 15,460 rounds of work, 13,980 reviews and 69,090 events in 21.7 MB.
+
+Nothing here is slow enough for a person to notice. These are the parts that grow first:
+
+- **Lists come whole.** The admin's task list and the reviewer's queue send every task: 1.4 MB and
+  1.2 MB at 10,000. They need paging, and assignment should work by filter rather than by ticked
+  rows.
+- **Picking the next review reads the whole queue.** After each pass or return, the server loads
+  every waiting task, sorts them and keeps the first: 8.5 ms with 10,000 waiting. That is why a
+  review takes longer than a submit. An index on project, status and time, read with `LIMIT 1`,
+  takes 0.01 ms.
+- **The overview is worked out again on every request.** That includes reading and checking the
+  data file, about 26 ms of the 45. The admin's portal does it for every project the admin runs.
+  With the same 10,000 items in a YAML file, the overview took 169 ms. Keeping the counts up to
+  date as tasks change, and checking the file only on import, would remove both costs.
+- **One machine.** SQLite writes one transaction at a time, and each takes well under a
+  millisecond, so the 500 submits above simply waited their turn. What one machine cannot give is
+  a standby to take over or a second app process. Beyond that, the five tables move to Postgres
+  and the media files to object storage.
+
 ## Limits and assumptions
 
 - **No real sign-in.** Picking a name stands in for accounts and passwords. This is a local demo,
   not something to put on the internet.
 - **Users and members live in YAML.** Adding people or changing roles means editing files.
   Tasks of a member who is removed later are not handled.
-- **One machine.** One Node process and SQLite. This is sized for tens of projects and about ten
-  thousand tasks.
+- **One machine.** One Node process and SQLite. The [load test](#load-test) runs 50 projects and
+  about 20,000 tasks, and shows what would give out first beyond that.
 - **Every submission is reviewed by a person.** There is no sampling, no gold tasks, no agreement
   scores between annotators, and no AI pre-review yet.
 - **No drafts and no export button.** Work is kept only when it is submitted, and the page asks

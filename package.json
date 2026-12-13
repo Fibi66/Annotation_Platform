@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "screenshots": "node scripts/screenshots.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "load-test": "tsx scripts/load-test.ts",
     "make-audio": "tsx scripts/make-audio.ts"
   },
   "dependencies": {
