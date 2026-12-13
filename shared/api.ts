@@ -95,3 +95,82 @@ export interface ProjectResponse {
   project: ProjectInfo;
   role: Role;
 }
+
+// ---- Admin ----
+
+/** An item in the data file that cannot be imported, and why. `index` is its 1-based position. */
+export interface ItemProblem {
+  index: number;
+  id?: string;
+  reason: string;
+}
+
+export interface ImportResult {
+  imported: number;
+  alreadyImported: number;
+  problems: ItemProblem[];
+}
+
+export interface CreateTasksResult {
+  created: number;
+}
+
+export interface AssignRequest {
+  taskIds: number[];
+  workerId: string;
+}
+
+export interface AssignResult {
+  assigned: number[];
+  skipped: { taskId: number; reason: string }[];
+}
+
+export interface WorkerStats {
+  id: string;
+  name: string;
+  /** Tasks currently with this worker, in any status. */
+  assigned: number;
+  waiting: number;
+  returned: number;
+  passed: number;
+  /** Review decisions on this worker's submissions. */
+  reviews: number;
+  passRate: number | null;
+}
+
+export interface Overview {
+  total: number;
+  counts: Record<TaskStatus, number>;
+  /** passed / total, or null when there are no tasks. */
+  progress: number | null;
+  reviews: number;
+  /** pass decisions / all decisions, or null before the first review. */
+  passRate: number | null;
+  workers: WorkerStats[];
+  data: {
+    file: string;
+    inFile: number;
+    imported: number;
+    notImported: number;
+    problems: number;
+    withoutTask: number;
+    fileError?: string;
+  };
+}
+
+export interface TaskRow {
+  id: number;
+  itemId: string;
+  status: TaskStatus;
+  workerId: string | null;
+  workerName: string | null;
+  /** How many times it has been submitted. */
+  round: number;
+  updatedAt: number;
+  mediaMissing: boolean;
+}
+
+export interface TaskListResponse {
+  tasks: TaskRow[];
+  workers: User[];
+}

@@ -35,7 +35,7 @@ try {
 
 let registry: Registry;
 try {
-  registry = loadRegistry(path.join(root, 'projects'));
+  registry = loadRegistry(path.join(root, 'projects'), db);
 } catch (err) {
   if (err instanceof UsersFileError) {
     fail('projects/users.yaml has problems, so nothing was started:', ...err.issues.map((i) => `  ${formatFileIssue(i)}`));

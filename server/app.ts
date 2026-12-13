@@ -1,6 +1,7 @@
 import express from 'express';
 import type { AppContext } from './context';
 import { errorHandler, notFound } from './http';
+import { adminRoutes } from './routes/admin';
 import { portalRoutes } from './routes/portal';
 import { projectRoutes } from './routes/projects';
 import { sessionRoutes } from './routes/session';
@@ -14,6 +15,7 @@ export function createApp(ctx: AppContext): express.Express {
   app.use(sessionRoutes(ctx));
   app.use(portalRoutes(ctx));
   app.use(projectRoutes(ctx));
+  app.use(adminRoutes(ctx));
 
   app.use('/api', () => {
     throw notFound('There is no such API endpoint');

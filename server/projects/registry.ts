@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import type { LoadFailure, Membership, User } from '../../shared/api';
+import type { FileIssue, LoadFailure, Membership, User } from '../../shared/api';
 import type { Db } from '../db';
 import { loadProject, type LoadedProject } from './loader';
 import { loadUsers } from './users';
@@ -32,7 +32,7 @@ export function listProjectFolders(projectsDir: string): string[] {
  * Load users.yaml (any problem there throws: nothing can work without it),
  * then every project. A project with problems is skipped and reported.
  */
-export function loadRegistry(projectsDir: string, _db?: Db): Registry {
+export function loadRegistry(projectsDir: string, db?: Db): Registry {
   const users = loadUsers(path.join(projectsDir, 'users.yaml'), displayPath(projectsDir, 'users.yaml'));
   const userIds = new Set(users.map((u) => u.id));
   const projects = new Map<string, LoadedProject>();
@@ -44,10 +44,36 @@ export function loadRegistry(projectsDir: string, _db?: Db): Registry {
       failures.push({ projectId: id, issues });
       continue;
     }
+    const frozen = db ? freezeCheck(db, project) : null;
+    if (frozen) {
+      failures.push({ projectId: id, issues: [frozen] });
+      continue;
+    }
     projects.set(id, project);
   }
 
   return { projectsDir, users, usersById: new Map(users.map((u) => [u.id, u])), projects, failures };
+}
+
+/**
+ * Objects, controls and the checklist are frozen once a project has tasks, so
+ * every task is annotated and reviewed under the rules it started with.
+ * Returns the problem if the file changed since, or null.
+ */
+export function freezeCheck(db: Db, project: LoadedProject): FileIssue | null {
+  const rows = db.prepare('SELECT DISTINCT definition_version AS v FROM tasks WHERE project_id = ?').all(project.id) as { v: string }[];
+  const stale = rows.map((r) => r.v).filter((v) => v !== project.version);
+  if (!stale.length) return null;
+  return {
+    file: project.file,
+    line: 1,
+    col: 1,
+    path: '',
+    message:
+      `objects, controls or the review checklist changed after tasks were created ` +
+      `(tasks use version ${stale.join(', ')}, the file is now ${project.version}). ` +
+      'Change them back, or copy the project to a new folder to start it under a new project id.',
+  };
 }
 
 export function membershipsOf(registry: Registry, userId: string): Membership[] {

@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { mkdtempSync, cpSync, writeFileSync, readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -63,6 +63,22 @@ export function client(base: string, userId?: string): Client {
     }
     return { status: res.status, body: parsed, headers: res.headers };
   };
+}
+
+/**
+ * Build a projects/ folder in a temp dir: the repo's users.yaml plus the given
+ * files, keyed by path relative to projects/ (e.g. 'demo/project.yaml').
+ */
+export function makeProjects(files: Record<string, string | Buffer>): string {
+  const dir = path.join(mkdtempSync(path.join(tmpdir(), 'apb-fixture-')), 'projects');
+  mkdirSync(dir, { recursive: true });
+  cpSync(path.join(REPO_PROJECTS, 'users.yaml'), path.join(dir, 'users.yaml'));
+  for (const [rel, content] of Object.entries(files)) {
+    const file = path.join(dir, rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+  return dir;
 }
 
 /** Copy the repo's projects/ folder to a temp dir so a test can break files freely. */
