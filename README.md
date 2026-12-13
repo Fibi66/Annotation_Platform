@@ -15,7 +15,9 @@ Four projects are built this way:
 | **LLM answer rating** | text | 8 questions with model answers | Score accuracy, helpfulness and clarity from 1 to 5, then give a reason |
 
 The first three are the required instances. The fourth was added afterwards with two files and no
-code changes (see [How each project was made](#how-each-project-was-made)).
+code changes (see [How each project was made](#how-each-project-was-made)). The design is summed up
+on one page in [docs/one-pager.md](docs/one-pager.md): architecture, mechanism, trade-offs, what's
+next, what was cut and the assumptions.
 
 ![A worker fixing a returned audio task](docs/screenshots/audio-worker.png)
 
