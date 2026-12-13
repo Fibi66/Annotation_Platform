@@ -14,7 +14,14 @@ afterEach(async () => {
 
 describe('the audio project', () => {
   const P = '/api/projects/call-transcripts';
-  const turn = (over: Record<string, unknown> = {}) => ({ id: 'r1', label: 'caller', start: 0.4, end: 4.99, ...over });
+  const turn = (over: Record<string, unknown> = {}) => ({
+    id: 'r1',
+    label: 'caller',
+    start: 0.4,
+    end: 4.99,
+    transcript: 'Hi, I ordered a desk lamp last week.',
+    ...over,
+  });
 
   async function ready() {
     server = await startServer();
@@ -36,6 +43,41 @@ describe('the audio project', () => {
     expect((await submit([])).body.error.issues).toEqual([{ path: ['turns'], message: 'Add at least one segment' }]);
     const good = await submit([turn(), turn({ id: 'r2', label: 'agent', start: 5.59, end: 8.72 })]);
     expect(good.status).toBe(200);
+  });
+
+  it('needs a transcript on every turn, stored on the turn', async () => {
+    const s = await ready();
+    const submit = (turns: unknown[]) => s.as('sam')('POST', `${P}/work/tasks/1/submit`, { seenRound: 0, result: { turns } });
+    const { transcript: _, ...bare } = turn({ id: 'r2', label: 'agent', start: 5.59, end: 8.72 });
+    const missing = await submit([turn(), bare, turn({ id: 'r3', start: 9.2, end: 11.4, transcript: '   ' })]);
+    expect(missing.status).toBe(422);
+    expect(missing.body.error.issues).toEqual([
+      { path: ['turns', 1, 'transcript'], message: 'This field is required' },
+      { path: ['turns', 2, 'transcript'], message: 'This field is required' },
+    ]);
+    // Only the fields of the definition are allowed on a turn.
+    const extra = await submit([turn({ mood: 'happy' })]);
+    expect(extra.status).toBe(422);
+    expect(extra.body.error.issues).toEqual([{ path: ['turns', 0, 'mood'], message: 'unknown field "mood"' }]);
+  });
+
+  it('brings every turn and its transcript back when the reviewer returns the task', async () => {
+    const s = await ready();
+    const sam = s.as('sam');
+    const wen = s.as('wen');
+    const first = [turn(), turn({ id: 'r2', label: 'agent', start: 5.59, end: 8.72, transcript: "I'm sorry about that." })];
+    expect((await sam('POST', `${P}/work/tasks/1/submit`, { seenRound: 0, result: { turns: first } })).status).toBe(200);
+    const fail = await wen('POST', `${P}/review/tasks/1`, { round: 1, decision: 'fail', checked: [0, 1, 2], comment: 'Turn 2 is longer: add the question.' });
+    expect(fail.status).toBe(200);
+
+    const back = await sam('GET', `${P}/tasks/1`);
+    expect(back.body.task.status).toBe('returned');
+    expect(back.body.rounds.at(-1).result.turns).toEqual(first);
+    const second = [first[0], { ...first[1], transcript: "I'm sorry about that. Can you give me the order number?" }];
+    expect((await sam('POST', `${P}/work/tasks/1/submit`, { seenRound: 1, result: { turns: second } })).status).toBe(200);
+    const pass = await wen('POST', `${P}/review/tasks/1`, { round: 2, decision: 'pass', checked: [0, 1, 2, 3] });
+    expect(pass.status).toBe(200);
+    expect((await wen('GET', `${P}/tasks/1`)).body.rounds.map((r: { result: { turns: unknown[] } }) => r.result.turns)).toEqual([first, second]);
   });
 
   it('serves the call as audio that can be played from any point', async () => {

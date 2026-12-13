@@ -1,8 +1,9 @@
 name: Call transcripts
-description: Mark who speaks when in short support calls.
+description: Mark who speaks when in short support calls, and write down what they said.
 instructions: |
   Play the call, then mark each speaker turn: pick the speaker (or press 1-2) and drag across the waveform
   from where the turn starts to where it ends. Use one segment per turn and leave out the silence between turns.
+  With a segment selected, type exactly what was said in it, word for word. Write numbers the way they are spoken.
   Click a segment to select it, then drag its edges to fine-tune it, or drag its middle to move it. Delete removes it.
   Space plays and pauses. Double-click a segment, or select it and press "Play segment", to hear just that part.
 data:
@@ -27,8 +28,16 @@ controls:
     target: call
     labels: [caller, agent]
     required: true
+  - name: transcript
+    type: text
+    title: What was said in this turn
+    placeholder: Type the words exactly as spoken
+    perRegion: true
+    target: call
+    required: true
 review:
   checklist:
     - Every turn has a segment, and no segment covers two speakers
     - Each segment has the right speaker
     - Segments start and end within about half a second of the speech
+    - Each transcript matches what was said, word for word
